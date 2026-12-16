@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>صلاتي — مواقيت الصلاة والقبلة</title>
+<meta name="description" content="مواقيت الصلاة اليوم، اتجاه القبلة، والتاريخ الهجري، وعدّاد التسبيح. تطبيق عربي يعمل على الجوال والكمبيوتر.">
+<meta name="theme-color" content="#071a16">
+
+<!-- PWA: lets the browser offer "add to home screen" when the app is served over https -->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="صلاتي">
+
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- The whole app lives inside this column. On a phone it fills the screen,
+     on a desktop it stays centered at a comfortable reading width. -->
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M21.6 4.4a12 12 0 1 0 6.4 15.9A10 10 0 0 1 21.6 4.4z" fill="currentColor"/>
+        <circle cx="25.4" cy="9.2" r="1.9" fill="currentColor"/>
+      </svg>
+      <h1 class="brand-name">صلاتي</h1>
+    </div>
+
+    <!-- Hijri date chip. Filled by js/hijri.js from the Aladhan response. -->
+    <div class="hijri-chip" id="hijri-chip" title="التاريخ الهجري">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <span id="hijri-text">—</span>
+    </div>
+  </header>
+
+  <!-- Shown only when something went wrong (no network, no permission...).
+       It never hides the numbers: it explains them. -->
+  <div class="notice" id="notice" role="status" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M12 7.5v6M12 16.4v.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <span class="notice-text" id="notice-text"></span>
+    <button class="notice-btn" id="notice-btn" type="button">اختر مدينة</button>
+  </div>
+
+  <main class="content">
+
+    <!-- ============ TAB 1: prayer times ============ -->
+    <section class="panel is-active" id="panel-prayer" role="tabpanel" aria-labelledby="tab-prayer">
+
+      <div class="next-card" id="next-card">
+        <div class="next-head">
+          <span class="next-label" id="next-label">الصلاة القادمة</span>
+          <span class="next-time" id="next-at">—</span>
+        </div>
+        <div class="next-body">
+          <div class="next-name" id="next-name">—</div>
+          <div class="countdown" id="countdown" dir="ltr">--:--:--</div>
+          <div class="countdown-label">الوقت المتبقي</div>
+        </div>
+        <div class="bar" aria-hidden="true"><div class="bar-fill" id="bar-fill"></div></div>
+        <div class="next-foot" id="next-foot">—</div>
+      </div>
+
+      <div class="toolbar">
+        <button class="pill pill-loc" id="btn-loc" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="12" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          <span id="loc-name">جارٍ التحديد…</span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <div class="pill pill-select">
+          <select id="method-select" aria-label="طريقة حساب المواقيت"></select>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <ul class="prayer-list" id="prayer-list"></ul>
+
+      <p class="source-note" id="source-note" hidden></p>
+    </section>
+
+    <!-- ============ TAB 2: qibla ============ -->
+    <section class="panel" id="panel-qibla" role="tabpanel" aria-labelledby="tab-qibla">
+      <div class="card qibla-card">
+        <p class="card-title">اتجاه القبلة من موقعك</p>
+
+        <div class="compass-wrap">
+          <svg class="compass" id="compass" viewBox="0 0 200 200" aria-hidden="true">
+            <circle cx="100" cy="100" r="96" class="compass-face"/>
+            <circle cx="100" cy="100" r="80" class="compass-inner"/>
+            <!-- ticks + N/E/S/W letters, built by js/qibla.js -->
+            <g id="dial"></g>
+            <!-- the needle points at the Kaaba; rotated by js/qibla.js -->
+            <g id="needle" transform="rotate(0 100 100)">
+              <path d="M100 22 L108 100 L100 92 L92 100 Z" class="needle-tip"/>
+              <path d="M100 178 L92 100 L100 108 L108 100 Z" class="needle-tail"/>
+            </g>
+            <circle cx="100" cy="100" r="5" class="compass-hub"/>
+          </svg>
+        </div>
+
+        <div class="qibla-readout">
+          <span class="qibla-deg" id="qibla-deg">—</span>
+          <span class="qibla-deg-label">درجة من الشمال</span>
+        </div>
+        <p class="qibla-hint" id="qibla-hint">—</p>
+
+        <button class="btn btn-ghost" id="btn-compass" type="button" hidden>تشغيل البوصلة</button>
+        <p class="tiny" id="qibla-sensor-state"></p>
+      </div>
+    </section>
+
+    <!-- ============ TAB 3: tasbih ============ -->
+    <section class="panel" id="panel-tasbih" role="tabpanel" aria-labelledby="tab-tasbih">
+      <div class="card tasbih-card">
+        <p class="card-title">عدّاد التسبيح</p>
+
+        <div class="preset-row" role="group" aria-label="اختيار العدد">
+          <button class="preset is-active" data-target="33" type="button">33</button>
+          <button class="preset" data-target="99" type="button">99</button>
+        </div>
+
+        <button class="beads" id="beads" type="button" aria-label="اضغط للتسبيح">
+          <svg class="beads-ring" viewBox="0 0 200 200" aria-hidden="true">
+            <circle cx="100" cy="100" r="88" class="ring-bg"/>
+            <circle cx="100" cy="100" r="88" class="ring-fill" id="ring-fill"/>
+          </svg>
+          <span class="beads-count" id="beads-count">0</span>
+          <span class="beads-target" id="beads-target">من 33</span>
+        </button>
+
+        <p class="beads-msg" id="beads-msg">&nbsp;</p>
+
+        <div class="stats">
+          <div class="stat"><span class="stat-num" id="stat-rounds">0</span><span class="stat-label">دورة كاملة</span></div>
+          <div class="stat"><span class="stat-num" id="stat-total">0</span><span class="stat-label">إجمالي التسبيحات</span></div>
+        </div>
+
+        <button class="btn btn-ghost btn-small" id="btn-reset" type="button">تصفير</button>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="tabbar" role="tablist" aria-label="أقسام التطبيق">
+    <button class="tab is-active" id="tab-prayer" data-panel="prayer" role="tab" aria-selected="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 20V11l8-6 8 6v9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M9.5 20v-5h5v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      </svg>
+      <span>الصلاة</span>
+    </button>
+    <button class="tab" id="tab-qibla" data-panel="qibla" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/>
+      </svg>
+      <span>القبلة</span>
+    </button>
+    <button class="tab" id="tab-tasbih" data-panel="tasbih" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="5.5" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <circle cx="18" cy="9" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <circle cx="18" cy="15" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <circle cx="12" cy="18.5" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <circle cx="6" cy="15" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <circle cx="6" cy="9" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      </svg>
+      <span>التسبيح</span>
+    </button>
+  </nav>
+
+</div>
+
+<!-- ============ Location sheet (city / GPS / coordinates) ============ -->
+<div class="sheet" id="loc-sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="loc-title">
+    <div class="sheet-head">
+      <h2 id="loc-title">تحديد الموقع</h2>
+      <button class="icon-btn" data-close type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="sheet-hint">اختر مدينة، أو استخدم موقعك الحالي، أو اكتب الإحداثيات بنفسك.</p>
+
+    <div class="city-grid" id="city-grid"></div>
+
+    <button class="btn btn-primary" id="btn-use-gps" type="button">استخدام موقعي الحالي</button>
+
+    <div class="coords">
+      <label class="field">
+        <span>خط العرض</span>
+        <input id="in-lat" type="text" inputmode="decimal" placeholder="30.0444" dir="ltr" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>خط الطول</span>
+        <input id="in-lng" type="text" inputmode="decimal" placeholder="31.2357" dir="ltr" autocomplete="off">
+      </label>
+    </div>
+    <button class="btn btn-ghost" id="btn-use-coords" type="button">استخدام هذه الإحداثيات</button>
+
+    <p class="sheet-err" id="sheet-err" hidden></p>
+  </div>
+</div>
+
+<!-- Scripts are plain files, loaded in order, so the app also runs when you
+     just double-click index.html. No build step, no modules, no framework. -->
+<script src="js/config.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/time.js"></script>
+<script src="js/api.js"></script>
+<script src="js/hijri.js"></script>
+<script src="js/prayer.js"></script>
+<script src="js/qibla.js"></script>
+<script src="js/tasbih.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
