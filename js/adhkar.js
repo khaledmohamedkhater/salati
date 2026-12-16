@@ -241,6 +241,10 @@
       }
     }
     paintProgress();
+
+    // Finishing a whole set counts for the daily wird (and earns a star in
+    // the kids mode, see wird.js).
+    if (doneIn(cat) >= cat.items.length && App.wird) App.wird.markAdhkar();
   }
 
   function resetCategory() {

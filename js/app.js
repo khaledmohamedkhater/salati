@@ -3,11 +3,14 @@
 
    It does five things:
    1. Keeps the user's settings (place + calculation method) in localStorage.
-   2. Switches between the seven tabs, and tells the section being opened that
+   2. Switches between the five tabs, and tells the section being opened that
       it is now on screen (App.showHooks).
    3. Fills the calculation-method list and the city picker.
    4. Asks the browser for the location, with a calm fallback when it refuses.
    5. Registers the service worker, which is what makes the app installable.
+
+   The five tabs, in order: الرئيسية · المصحف · الأذكار والسبحة ·
+   المكتبة والمعرفة · الأدوات والإعدادات.
    ========================================================================== */
 
 (function () {
@@ -28,7 +31,7 @@
   App.hideHooks = App.hideHooks || {};
 
   /* Which tab is on screen, so app.js can tell it when it is being left. */
-  var activePanel = 'prayer';
+  var activePanel = 'home';
 
   /* ------------------------------------------------------------ notice --- */
 
@@ -72,6 +75,9 @@
     store.set(cfg.KEYS.settings, settings);
     var name = document.getElementById('loc-name');
     if (name) name.textContent = settings.label;
+    // The tools tab shows the same facts; keep them in step.
+    var toolsLoc = document.getElementById('settings-loc');
+    if (toolsLoc) toolsLoc.textContent = settings.label;
   }
 
   function loadSettings() {
@@ -119,35 +125,39 @@
     if (hook) hook(!!again);
   }
 
+  /* Open a tab by name. Used by the library cards and by the tafsir view. */
+  App.showTab = function (name) {
+    var button = document.querySelector('.tab[data-panel="' + name + '"]');
+    if (!button) return;
+    var again = button.classList.contains('is-active');
+
+    var all = document.querySelectorAll('.tab');
+    for (var j = 0; j < all.length; j++) {
+      var active = all[j] === button;
+      all[j].classList.toggle('is-active', active);
+      all[j].setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+
+    var panels = document.querySelectorAll('.panel');
+    for (var k = 0; k < panels.length; k++) {
+      panels[k].classList.toggle('is-active', panels[k].id === 'panel-' + name);
+    }
+
+    window.scrollTo(0, 0);
+
+    if (name !== activePanel) {
+      var leaving = App.hideHooks[activePanel];
+      if (leaving) leaving();
+      activePanel = name;
+    }
+    activate(name, again);
+  };
+
   function setupTabs() {
     var tabs = document.querySelectorAll('.tab');
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].addEventListener('click', function (event) {
-        var button = event.currentTarget;
-        var name = button.getAttribute('data-panel');
-        var again = button.classList.contains('is-active');
-
-        var all = document.querySelectorAll('.tab');
-        for (var j = 0; j < all.length; j++) {
-          var active = all[j] === button;
-          all[j].classList.toggle('is-active', active);
-          all[j].setAttribute('aria-selected', active ? 'true' : 'false');
-        }
-
-        var panels = document.querySelectorAll('.panel');
-        for (var k = 0; k < panels.length; k++) {
-          panels[k].classList.toggle('is-active', panels[k].id === 'panel-' + name);
-        }
-
-        // A new tab always starts at the top of the page.
-        window.scrollTo(0, 0);
-
-        if (name !== activePanel) {
-          var leaving = App.hideHooks[activePanel];
-          if (leaving) leaving();
-          activePanel = name;
-        }
-        activate(name, again);
+        App.showTab(event.currentTarget.getAttribute('data-panel'));
       });
     }
   }
@@ -193,6 +203,7 @@
       saveSettings(next);
       App.prayer.reset();
       App.fasting.reset();
+      if (App.tools) App.tools.onShow();
     });
   }
 
@@ -350,6 +361,10 @@
   /* -------------------------------------------------------------- boot --- */
 
   function boot() {
+    // The mode comes first: it decides the theme and which content shows.
+    App.modes.init();
+    App.wird.init();
+
     App.prayer.init();
     App.qibla.init();
     App.tasbih.init();
@@ -358,10 +373,16 @@
     App.names.init();
     App.fasting.init();
 
+    App.home.init();
+    App.library.init();
+    App.kids.init();
+    App.tools.init();
+
+    App.showHooks.home    = function () { App.fasting.onShow(); App.home.onShow(); };
     App.showHooks.quran   = App.quran.onShow;
     App.showHooks.adhkar  = App.adhkar.onShow;
-    App.showHooks.names   = App.names.onShow;
-    App.showHooks.fasting = App.fasting.onShow;
+    App.showHooks.library = App.library.onShow;
+    App.showHooks.tools   = App.tools.onShow;
     App.hideHooks.quran   = App.quran.onHide;
 
     setupTabs();
@@ -375,6 +396,8 @@
       saveSettings(saved);
       setupMethods(saved);
       App.prayer.refresh();
+      App.fasting.refresh();
+      App.tools.onShow();
       return;
     }
 
@@ -386,6 +409,8 @@
     saveSettings(fallback);
     setupMethods(fallback);
     App.prayer.refresh();
+    App.fasting.refresh();
+    App.tools.onShow();
 
     App.showNotice('جارٍ تحديد موقعك لعرض مواقيت مدينتك…', null, null, 'locating');
 

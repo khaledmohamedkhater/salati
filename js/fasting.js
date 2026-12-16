@@ -183,7 +183,9 @@
   /* Runs once a second while the screen is open. */
   function tick() {
     if (!model || !el.countdown) return;
-    if (!el.panel || !el.panel.classList.contains('is-active')) return;
+    // The fasting card lives inside the home panel in this version.
+    var host = el.panel || document.getElementById('panel-home');
+    if (!host || !host.classList.contains('is-active')) return;
 
     var now = Date.now();
     var left;
@@ -240,7 +242,7 @@
   App.fasting = {
 
     init: function () {
-      el.panel        = $('panel-fasting');
+      el.panel        = $('panel-home');
       el.imsak        = $('fast-imsak');
       el.iftar        = $('fast-iftar');
       el.day          = $('fast-day');
