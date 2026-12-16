@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>صلاتي — مواقيت الصلاة والقبلة</title>
-<meta name="description" content="مواقيت الصلاة اليوم، اتجاه القبلة، والتاريخ الهجري، وعدّاد التسبيح. تطبيق عربي يعمل على الجوال والكمبيوتر.">
+<title>صلاتي — مواقيت الصلاة والقرآن والأذكار</title>
+<meta name="description" content="مواقيت الصلاة اليوم، المصحف مع التفسير والتلاوة، الأذكار، أسماء الله الحسنى، ومواقيت الصيام، واتجاه القبلة، والتاريخ الهجري، وعدّاد التسبيح. تطبيق عربي يعمل على الجوال والكمبيوتر.">
 <meta name="theme-color" content="#071a16">
 
 <!-- PWA: lets the browser offer "add to home screen" when the app is served over https -->
@@ -159,7 +159,180 @@
       </div>
     </section>
 
+    <!-- ============ TAB 4: Quran ============ -->
+    <section class="panel" id="panel-quran" role="tabpanel" aria-labelledby="tab-quran">
+
+      <!-- --- the list of the 114 surahs --- -->
+      <div id="quran-list-view">
+
+        <button class="resume-card" id="quran-resume" type="button" hidden>
+          <span class="resume-text">
+            <span class="resume-label">متابعة القراءة</span>
+            <span class="resume-name" id="resume-name">—</span>
+          </span>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.9"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <div class="toolbar">
+          <button class="pill pill-jump" id="btn-juz" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6.5h7M4 12h7M4 17.5h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              <path d="M14.5 6.5H20M14.5 12H20M14.5 17.5H20" stroke="currentColor" stroke-width="1.7"
+                    stroke-linecap="round" opacity=".45"/>
+            </svg>
+            <span>الجزء</span>
+          </button>
+          <button class="pill pill-jump" id="btn-page" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 4h9l4 4v12H6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M9 11h7M9 15h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <span>الصفحة</span>
+          </button>
+        </div>
+
+        <ul class="surah-list" id="surah-list"></ul>
+        <p class="source-note">المصحف بالرسم العثماني · التفسير الميسر · تلاوة مشاري العفاسي</p>
+      </div>
+
+      <!-- --- the reader --- -->
+      <div id="quran-reader-view" hidden>
+        <div class="reader-head">
+          <button class="icon-btn" id="reader-back" type="button" aria-label="رجوع إلى قائمة السور">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.9"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="reader-titles">
+            <span class="reader-title" id="reader-title">—</span>
+            <span class="reader-meta" id="reader-meta"></span>
+          </div>
+        </div>
+
+        <p class="reader-status" id="reader-status" hidden></p>
+        <button class="btn btn-ghost btn-small" id="reader-retry" type="button" hidden>إعادة المحاولة</button>
+
+        <p class="basmala" id="reader-basmala" hidden>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
+        <div id="reader-body"></div>
+        <div class="reader-foot" id="reader-foot" hidden></div>
+      </div>
+
+    </section>
+
+    <!-- ============ TAB 5: adhkar ============ -->
+    <section class="panel" id="panel-adhkar" role="tabpanel" aria-labelledby="tab-adhkar">
+
+      <div id="adhkar-list-view">
+        <div class="adhkar-pinned" id="adhkar-pinned"></div>
+
+        <label class="search-field">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M16 16l4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          <input id="adhkar-search" type="search" placeholder="ابحث عن ذكر أو دعاء" autocomplete="off">
+        </label>
+
+        <ul class="adhkar-cats" id="adhkar-cats"></ul>
+        <p class="source-note">الأذكار محفوظة داخل التطبيق وتعمل بدون إنترنت.</p>
+      </div>
+
+      <div id="adhkar-cat-view" hidden>
+        <div class="reader-head">
+          <button class="icon-btn" id="adhkar-back" type="button" aria-label="رجوع إلى الأقسام">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.9"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="reader-titles">
+            <span class="reader-title" id="adhkar-cat-title">—</span>
+            <span class="reader-meta" id="adhkar-progress-text"></span>
+          </div>
+        </div>
+
+        <div class="bar progress" aria-hidden="true">
+          <div class="bar-fill" id="adhkar-progress-fill" style="width:0%"></div>
+        </div>
+
+        <div id="adhkar-items"></div>
+        <button class="btn btn-ghost btn-small" id="adhkar-reset" type="button">إعادة عدّ هذا القسم</button>
+      </div>
+    </section>
+
+    <!-- ============ TAB 6: the 99 names ============ -->
+    <section class="panel" id="panel-names" role="tabpanel" aria-labelledby="tab-names">
+      <p class="panel-intro">أسماء الله الحسنى التسعة والتسعون. اضغط على أي اسم لمعناه.</p>
+      <div class="names-grid" id="names-grid"></div>
+      <p class="source-note">الأسماء ومعانيها من رواية الوليد بن مسلم (سنن الترمذي).</p>
+    </section>
+
+    <!-- ============ TAB 7: fasting ============ -->
+    <section class="panel" id="panel-fasting" role="tabpanel" aria-labelledby="tab-fasting">
+
+      <div class="card fast-card">
+        <p class="card-title" id="fast-day">مواقيت الصيام</p>
+
+        <div class="fast-times">
+          <div class="fast-time">
+            <span class="fast-label">الإمساك</span>
+            <span class="fast-value" id="fast-imsak">—</span>
+          </div>
+          <div class="fast-divider" aria-hidden="true"></div>
+          <div class="fast-time">
+            <span class="fast-label">الإفطار</span>
+            <span class="fast-value" id="fast-iftar">—</span>
+          </div>
+        </div>
+
+        <p class="fast-length" id="fast-length"></p>
+
+        <div class="fast-count">
+          <span class="countdown-label" id="fast-count-label">الوقت المتبقي للإفطار</span>
+          <div class="countdown" id="fast-countdown" dir="ltr">--:--:--</div>
+          <p class="fast-hint" id="fast-count-hint"></p>
+        </div>
+      </div>
+
+      <div class="card ramadan-card">
+        <p class="card-title" id="ramadan-title">رمضان</p>
+        <p class="ramadan-body" id="ramadan-body">—</p>
+        <p class="tiny" id="ramadan-note"></p>
+      </div>
+    </section>
+
   </main>
+
+  <!-- The player under the reader. It lives outside the panels on purpose:
+       a fixed element inside an animated panel would be placed against the
+       panel, not the screen, and would end up off screen. -->
+  <div class="player" id="reader-player" hidden>
+    <button class="icon-btn player-stop" id="player-stop" type="button" aria-label="إيقاف">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>
+    </button>
+    <button class="icon-btn" id="player-repeat" type="button" aria-label="تكرار الآية" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 9a6 6 0 0 1 6-6h5M18 15a6 6 0 0 1-6 6H7" fill="none" stroke="currentColor"
+              stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M15 1.5L18.5 3 15 4.5M9 22.5L5.5 21 9 19.5" fill="none" stroke="currentColor"
+              stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+    <span class="player-label" id="player-label"></span>
+    <button class="icon-btn" id="player-prev" type="button" aria-label="الآية السابقة">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5v14l-9-7z" fill="currentColor"/></svg>
+    </button>
+    <button class="player-play" id="player-play" type="button" aria-label="تشغيل أو إيقاف مؤقت">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+    </button>
+    <button class="icon-btn" id="player-next" type="button" aria-label="الآية التالية">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14l9-7z" fill="currentColor"/></svg>
+    </button>
+  </div>
 
   <nav class="tabbar" role="tablist" aria-label="أقسام التطبيق">
     <button class="tab is-active" id="tab-prayer" data-panel="prayer" role="tab" aria-selected="true">
@@ -186,6 +359,37 @@
         <circle cx="6" cy="9" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
       </svg>
       <span>التسبيح</span>
+    </button>
+    <button class="tab" id="tab-quran" data-panel="quran" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 5.5h6.2a1.8 1.8 0 0 1 1.8 1.8V19a2.6 2.6 0 0 0-2.6-2.2H4z" fill="none"
+              stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M20 5.5h-6.2A1.8 1.8 0 0 0 12 7.3V19a2.6 2.6 0 0 1 2.6-2.2H20z" fill="none"
+              stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      <span>القرآن</span>
+    </button>
+    <button class="tab" id="tab-adhkar" data-panel="adhkar" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M12 8v4.4l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.6"
+              stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>الأذكار</span>
+    </button>
+    <button class="tab" id="tab-names" data-panel="names" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3.5l2.2 5.4 5.8.5-4.4 3.8 1.3 5.7L12 16l-4.9 2.9 1.3-5.7-4.4-3.8 5.8-.5z"
+              fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+      <span>الأسماء</span>
+    </button>
+    <button class="tab" id="tab-fasting" data-panel="fasting" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M17.5 3.6A9 9 0 1 0 20.4 15 7.2 7.2 0 0 1 17.5 3.6z" fill="none" stroke="currentColor"
+              stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      <span>الصيام</span>
     </button>
   </nav>
 
@@ -223,6 +427,58 @@
   </div>
 </div>
 
+<!-- ============ Juz picker ============ -->
+<div class="sheet" id="juz-sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="juz-title">
+    <div class="sheet-head">
+      <h2 id="juz-title">انتقل إلى جزء</h2>
+      <button class="icon-btn" data-close type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="sheet-hint">كل جزء يبدأ من سورة وآية معيّنة، والتطبيق يفتح عليه مباشرة.</p>
+    <div class="pick-grid" id="juz-grid"></div>
+  </div>
+</div>
+
+<!-- ============ Page picker ============ -->
+<div class="sheet" id="page-sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="page-title">
+    <div class="sheet-head">
+      <h2 id="page-title">انتقل إلى صفحة</h2>
+      <button class="icon-btn" data-close type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="sheet-hint">رقم الصفحة من 1 إلى 604، كما في المصحف.</p>
+    <label class="field">
+      <span>رقم الصفحة</span>
+      <input id="page-input" type="number" inputmode="numeric" min="1" max="604" placeholder="1" dir="ltr">
+    </label>
+    <button class="btn btn-primary" id="page-go" type="button">اذهب</button>
+    <p class="sheet-err" id="page-err" hidden></p>
+  </div>
+</div>
+
+<!-- ============ Meaning of one of the 99 names ============ -->
+<div class="sheet" id="name-sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="name-sheet-title">
+    <div class="sheet-head">
+      <div>
+        <h2 id="name-sheet-title">—</h2>
+        <p class="sheet-sub" id="name-sheet-num"></p>
+      </div>
+      <button class="icon-btn" data-close type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="name-meaning" id="name-sheet-meaning"></p>
+  </div>
+</div>
+
 <!-- Scripts are plain files, loaded in order, so the app also runs when you
      just double-click index.html. No build step, no modules, no framework. -->
 <script src="js/config.js"></script>
@@ -230,9 +486,20 @@
 <script src="js/time.js"></script>
 <script src="js/api.js"></script>
 <script src="js/hijri.js"></script>
+
+<!-- Data that ships inside the app: the surah list, the adhkar, the 99 names.
+     These are plain files, so they work with no network at all. -->
+<script src="js/data/surahs.js"></script>
+<script src="js/data/adhkar.js"></script>
+<script src="js/data/names.js"></script>
+
 <script src="js/prayer.js"></script>
 <script src="js/qibla.js"></script>
 <script src="js/tasbih.js"></script>
+<script src="js/quran.js"></script>
+<script src="js/adhkar.js"></script>
+<script src="js/names.js"></script>
+<script src="js/fasting.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

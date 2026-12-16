@@ -8,11 +8,14 @@
    Strategy:
    - The app's own files: answer from the cache, update the cache in the
      background. That is why the app opens instantly the second time.
-   - Prayer times (api.aladhan.com): always go to the network. The app itself
-     already keeps a copy in localStorage, so nothing is lost offline.
+   - Prayer times (api.aladhan.com) and the Quran service (api.alquran.cloud):
+     always go to the network. The app itself already keeps a copy of what it
+     downloaded in localStorage, so nothing is lost offline.
+   - The recitation files (cdn.islamic.network): left to the browser, they are
+     far too big for a cache.
    ========================================================================== */
 
-var CACHE_NAME = 'salati-v1';
+var CACHE_NAME = 'salati-v2';
 
 var SHELL = [
   './',
@@ -23,9 +26,16 @@ var SHELL = [
   './js/time.js',
   './js/api.js',
   './js/hijri.js',
+  './js/data/surahs.js',
+  './js/data/adhkar.js',
+  './js/data/names.js',
   './js/prayer.js',
   './js/qibla.js',
   './js/tasbih.js',
+  './js/quran.js',
+  './js/adhkar.js',
+  './js/names.js',
+  './js/fasting.js',
   './js/app.js',
   './manifest.json',
   './icons/icon-192.png',
@@ -59,8 +69,10 @@ self.addEventListener('fetch', function (event) {
 
   var url = new URL(request.url);
 
-  // Prayer times always come fresh from the network.
+  // Prayer times and the Quran always come fresh from the network.
   if (url.hostname === 'api.aladhan.com') return;
+  if (url.hostname === 'api.alquran.cloud') return;
+  if (url.hostname === 'cdn.islamic.network') return;
 
   // Anything that is not our own file: leave it to the browser.
   if (url.origin !== self.location.origin) return;
