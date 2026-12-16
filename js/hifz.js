@@ -146,7 +146,7 @@
   /* An ayah marked wrong starts again at step 0 and comes back later today.
      An ayah marked correct moves one step forward. At the last step it is
      settled and stops appearing in the review list. */
-  function recordWrong(s, a) {
+  function recordWrong(s, a, voiceErrors) {
     var log = loadLog();
     var at = logAt(log, s, a);
     var now = Date.now();
@@ -166,6 +166,7 @@
         okCount: 0
       });
     }
+    if (voiceErrors) log[at < 0 ? log.length - 1 : at].voiceErrors = voiceErrors;
     saveLog(log);
   }
 
@@ -455,7 +456,7 @@
     if (el.hubView) el.hubView.hidden = name !== 'hub';
     if (el.sessionView) el.sessionView.hidden = name !== 'session';
     if (el.resultsView) el.resultsView.hidden = name !== 'results';
-    if (name !== 'session') stopAudio();
+    if (name !== 'session') { discardMic(); stopAudio(); }
     window.scrollTo(0, 0);
   }
 
@@ -618,6 +619,300 @@
     renderAyah();
   }
 
+  /* ------------------------------------------------------- voice practice --- */
+
+  var mic = { mode: 'manual', active: null, message: '', fallback: '' };
+  var arDigits = new Intl.NumberFormat('ar-EG', { useGrouping: false });
+  var wordLabels = { match: 'مطابقة', missing: 'ناقصة', wrong: 'مختلفة', extra: 'زائدة' };
+
+  function recognitionType() {
+    return window.SpeechRecognition || window.webkitSpeechRecognition;
+  }
+
+  function decision() {
+    return state.session && state.session.voiceDecision;
+  }
+
+  function discardMic() {
+    var attempt = mic.active;
+    mic.active = null;
+    if (!attempt) return;
+    clearTimeout(attempt.timer);
+    try { attempt.recognition.abort(); } catch (e) { /* already stopped */ }
+  }
+
+  function clearVoice() {
+    if (!el.voice) return;
+    el.voiceFeedback.hidden = true;
+    el.voiceScore.hidden = true;
+    el.voiceHeard.textContent = '';
+    el.voiceWords.textContent = '';
+  }
+
+  function paintVoice() {
+    if (!el.voice) return;
+    var on = mic.mode === 'voice';
+    var current = decision();
+    var active = mic.active;
+    var item = currentItem();
+    el.voiceMode.setAttribute('aria-pressed', String(on));
+    el.manualMode.setAttribute('aria-pressed', String(!on));
+    el.manualMode.disabled = !!current;
+    el.voice.hidden = !on;
+    el.voiceNote.hidden = !on;
+    el.voiceNext.hidden = !current;
+    el.right.disabled = on && !current;
+    el.wrong.disabled = on && !current;
+    el.right.removeAttribute('aria-pressed');
+    el.wrong.removeAttribute('aria-pressed');
+    if (current) {
+      el.right.setAttribute('aria-pressed', String(current.ok));
+      el.wrong.setAttribute('aria-pressed', String(!current.ok));
+      el.voiceNext.textContent = state.session.i === state.session.items.length - 1
+        ? 'عرض النتيجة' : 'الآية التالية';
+    }
+    el.voiceFallback.hidden = !mic.fallback;
+    el.voiceFallback.textContent = mic.fallback;
+    el.mic.hidden = !!current;
+    el.micPrivacy.hidden = !!current || !!active;
+    el.mic.disabled = (active && active.stopping) || !item || !textOf(item.s, item.a);
+    el.mic.setAttribute('aria-pressed', String(!!active));
+    el.micLabel.textContent = active ? (active.stopping ? 'جارٍ إنهاء التسميع…' : 'إيقاف التسميع') : 'ابدأ التسميع';
+    el.voiceStatus.textContent = mic.message || (current ? '' : (active
+      ? (active.stopping ? 'جارٍ قراءة النتيجة…' : (active.started ? 'أستمع الآن… سمّع آية واحدة.' : 'جارٍ تشغيل الميكروفون…'))
+      : 'سمّع آية واحدة، ثم أوقف التسميع لرؤية النتيجة.'));
+  }
+
+  function setVoiceMode(mode, reason) {
+    if (decision()) return;
+    discardMic();
+    mic.message = '';
+    mic.fallback = reason || '';
+    if (mode === 'voice' && !recognitionType()) {
+      mode = 'manual';
+      mic.fallback = 'متصفحك لا يدعم التعرّف على الكلام. تم الرجوع إلى التسميع اليدوي.';
+    }
+    var changed = mode !== mic.mode;
+    mic.mode = mode;
+    clearVoice();
+    if (mode === 'voice' || changed) {
+      el.veil.hidden = mode === 'voice';
+      el.ayahText.hidden = true;
+    }
+    paintVoice();
+    if (mic.fallback) el.manualMode.focus();
+  }
+
+  function showWords(report, transcript, complete, ok) {
+    el.voiceFeedback.hidden = false;
+    el.voiceHeard.parentElement.hidden = complete && !transcript;
+    el.voiceHeard.textContent = transcript || (complete ? '' : '…');
+    el.voiceWords.textContent = '';
+    var next = report.words.findIndex(function (word) { return word.kind === 'pending'; });
+    var stopped = next === -1 ? report.words.length - 1 : next - 1;
+    if (stopped < 0 || ['missing', 'wrong', 'extra'].indexOf(report.words[stopped].kind) === -1) stopped = -1;
+    for (var i = 0; i < report.words.length; i++) {
+      var word = report.words[i];
+      var chip = document.createElement('span');
+      chip.className = 'hifz-voice-word voice-' + word.kind;
+      if (word.kind === 'pending') {
+        chip.textContent = '•••';
+        chip.setAttribute('aria-label', 'كلمة لم تُسمَّع بعد');
+      } else {
+        chip.textContent = word.expected || word.heard;
+        chip.title = wordLabels[word.kind] + (word.heard && word.expected ? ': ' + word.heard : '');
+        chip.setAttribute('aria-label', chip.textContent + '، ' + chip.title);
+      }
+      if (!complete && (stopped === i || (stopped === -1 && next === i))) chip.classList.add('voice-current');
+      el.voiceWords.appendChild(chip);
+    }
+    el.voiceScore.hidden = !complete;
+    if (complete) {
+      el.voiceScore.textContent = arDigits.format(report.matched) + ' من ' + arDigits.format(report.total) +
+        ' كلمة صحيحة · الحكم: ' + (ok ? 'صحيح' : 'غلط');
+    } else if (mic.active && !mic.active.stopping) {
+      el.voiceStatus.textContent = stopped !== -1
+        ? 'توقّف المؤشر عند كلمة غير مطابقة. كمّل التسميع من هنا.'
+        : 'أستمع الآن… كمّل التسميع.';
+    }
+  }
+
+  function showDecision(transcript) {
+    var current = decision();
+    if (!current) return;
+    paintVoice();
+    showWords(current.report, transcript, true, current.ok);
+  }
+
+  function voiceFailure(error) {
+    if (error === 'no-speech') {
+      discardMic();
+      clearVoice();
+      mic.message = 'لم ألتقط كلامًا. حاول مرة أخرى أو اختر التسميع اليدوي.';
+      paintVoice();
+      return;
+    }
+    var reason = {
+      'not-allowed': 'لم يُسمح باستخدام الميكروفون.',
+      'service-not-allowed': 'المتصفح لم يسمح بخدمة التعرّف على الكلام.',
+      'audio-capture': 'لم يتمكن المتصفح من الوصول إلى الميكروفون.',
+      'language-not-supported': 'المتصفح لا يدعم التعرّف على الكلام بالعربية.',
+      'network': 'تعذّر الاتصال بخدمة التعرّف على الكلام.'
+    }[error] || 'تعذّر تشغيل التعرّف على الكلام.';
+    setVoiceMode('manual', reason + ' تم الرجوع إلى التسميع اليدوي.');
+  }
+
+  function endListening(attempt) {
+    if (mic.active !== attempt) return;
+    discardMic();
+    var report = App.hifzMatch.align(attempt.text, attempt.transcript, true);
+    if (!report.heard || !report.total) { voiceFailure('no-speech'); return; }
+    mic.message = '';
+    saveVoiceDecision(report);
+    showDecision(attempt.transcript);
+    el.voiceNext.focus({ preventScroll: true });
+  }
+
+  function startListening() {
+    if (mic.mode !== 'voice' || decision()) return;
+    if (mic.active) {
+      var running = mic.active;
+      if (running.stopping) return;
+      running.stopping = true;
+      clearTimeout(running.timer);
+      running.timer = setTimeout(function () {
+        if (mic.active === running) voiceFailure('network');
+      }, 8000);
+      paintVoice();
+      try { running.recognition.stop(); } catch (e) { voiceFailure(e.name === 'NotAllowedError' ? 'not-allowed' : 'stopped'); }
+      return;
+    }
+    var item = currentItem();
+    var text = item && textOf(item.s, item.a);
+    if (!text) return;
+    var Type = recognitionType();
+    if (!Type) { setVoiceMode('voice'); return; }
+    stopAudio();
+    if (App.quran && App.quran.getAudio) {
+      var readerAudio = App.quran.getAudio();
+      if (readerAudio) readerAudio.pause();
+    }
+    clearVoice();
+    mic.message = '';
+    var recognition;
+    try { recognition = new Type(); } catch (e) { voiceFailure('unavailable'); return; }
+    var attempt = { recognition: recognition, text: text, transcript: '', started: false, stopping: false, timer: null };
+    mic.active = attempt;
+    recognition.lang = 'ar-SA';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.onstart = function () {
+      if (mic.active !== attempt) return;
+      if (!attempt.stopping) clearTimeout(attempt.timer);
+      attempt.started = true;
+      paintVoice();
+    };
+    recognition.onresult = function (event) {
+      if (mic.active !== attempt) return;
+      var segments = [];
+      for (var i = 0; i < event.results.length; i++) segments.push(event.results[i][0].transcript);
+      // Browsers may revise interim words; use the latest result set so we
+      // never duplicate text or permanently mark an unfinished hypothesis.
+      attempt.transcript = segments.join(' ').trim().slice(0, 8000);
+      showWords(App.hifzMatch.align(text, attempt.transcript, false), attempt.transcript, false);
+    };
+    recognition.onerror = function (event) {
+      if (mic.active === attempt) voiceFailure(event.error);
+    };
+    recognition.onend = function () { endListening(attempt); };
+    paintVoice();
+    attempt.timer = setTimeout(function () {
+      if (mic.active === attempt && !attempt.started) voiceFailure('unavailable');
+    }, 30000);
+    try { recognition.start(); } catch (e) { voiceFailure(e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'not-allowed' : 'unavailable'); }
+  }
+
+  function saveVoiceDecision(report) {
+    var session = state.session;
+    var item = currentItem();
+    if (!item || decision()) return;
+    var errors = report.words.filter(function (w) { return w.kind !== 'match'; });
+    var log = loadLog();
+    var previous = logAt(log, item.s, item.a);
+    var memorised = progress()[String(item.s)] || {};
+    var ok = errors.length === 0;
+    // Apply the automatic verdict now. Keep only this ayah's earlier state
+    // so an override can replace the verdict without double-counting a review.
+    session.voiceDecision = { ok: ok, report: report, oldLog: previous < 0 ? null : log[previous],
+      oldProgress: memorised[String(item.a)] || 0 };
+    session.results.push({ s: item.s, a: item.a, ok: ok, voiceErrors: errors });
+    applyMark(item, ok, errors);
+    session.updatedAt = Date.now();
+    saveSession();
+  }
+
+  function overrideVoice(ok) {
+    var current = decision();
+    var item = currentItem();
+    if (!current || !item || current.ok === ok) return;
+    var log = loadLog();
+    var at = logAt(log, item.s, item.a);
+    if (at >= 0) log.splice(at, 1);
+    if (current.oldLog) log.push(current.oldLog);
+    saveLog(log);
+    var all = progress();
+    var key = String(item.s);
+    if (current.oldProgress) {
+      var set = all[key] || (all[key] = {});
+      set[String(item.a)] = current.oldProgress;
+    } else if (all[key]) {
+      delete all[key][String(item.a)];
+      if (!Object.keys(all[key]).length) delete all[key];
+    }
+    saveProgress();
+    var session = state.session;
+    var result = session.results[session.results.length - 1];
+    result.ok = current.ok = ok;
+    applyMark(item, ok, result.voiceErrors);
+    session.updatedAt = Date.now();
+    saveSession();
+    showDecision(el.voiceHeard.textContent);
+  }
+
+  function nextVoice() {
+    if (!decision()) return;
+    delete state.session.voiceDecision;
+    advance();
+    if (state.view === 'session') {
+      window.scrollTo(0, 0);
+      if (!el.mic.disabled) el.mic.focus({ preventScroll: true });
+    }
+  }
+
+  function paintVoiceSummary(results) {
+    if (!el.voiceErrors) return;
+    el.voiceErrors.textContent = '';
+    el.voiceSummary.hidden = true;
+    results.forEach(function (result) {
+      if (result.ok || !result.voiceErrors) return;
+      var info = surahInfo(result.s);
+      var words = result.voiceErrors.length ? result.voiceErrors : [{}];
+      words.forEach(function (word) {
+        var row = document.createElement('li');
+        var ref = document.createElement('p');
+        var pair = document.createElement('p');
+        ref.className = 'hifz-voice-summary-ref';
+        ref.textContent = 'سورة ' + (info ? info.name : result.s) + ' · الآية ' + arDigits.format(result.a);
+        pair.textContent = word.kind ? 'المسموع: ' + (word.heard || 'لم تُلتقط كلمة') + ' | الصواب: ' +
+          (word.expected || 'لا توجد كلمة هنا') : 'عُدّت الآية غلط بتصحيحك، دون تحديد كلمة بعينها.';
+        row.appendChild(ref);
+        row.appendChild(pair);
+        el.voiceErrors.appendChild(row);
+        el.voiceSummary.hidden = false;
+      });
+    });
+  }
+
   function renderAyah() {
     var session = state.session;
     if (!session) return;
@@ -629,6 +924,14 @@
 
     var info = surahInfo(item.s);
     stopAudio();
+    discardMic();
+    mic.message = '';
+    mic.fallback = '';
+    clearVoice();
+    if (decision()) mic.mode = 'voice';
+    else if (mic.mode === 'voice' && !recognitionType()) {
+      setVoiceMode('voice');
+    }
 
     if (el.title) {
       el.title.textContent = session.review ? 'المراجعة' : 'سورة ' + (info ? info.name : item.s);
@@ -648,7 +951,9 @@
       el.ayahText.hidden = true;
       el.ayahText.classList.remove('is-missing');
     }
-    if (el.veil) el.veil.hidden = false;
+    if (el.veil) el.veil.hidden = mic.mode === 'voice';
+    paintVoice();
+    if (decision()) showDecision();
 
     paintRepeat();
     setStatus('');
@@ -672,6 +977,7 @@
       var now = currentItem();
       if (!now || now.s !== wanted.s || now.a !== wanted.a) return;
       setStatus('');
+      paintVoice();
       if (el.ayahText && !el.ayahText.hidden) revealText();
     }).catch(function () {
       var now = currentItem();
@@ -699,16 +1005,26 @@
     var item = currentItem();
     if (!session || !item) return;
 
+    if (decision()) { overrideVoice(ok); return; }
+    if (mic.mode === 'voice') return;
     session.results.push({ s: item.s, a: item.a, ok: ok });
     session.updatedAt = Date.now();
 
+    applyMark(item, ok);
+    advance();
+  }
+
+  function applyMark(item, ok, voiceErrors) {
     if (ok) {
       rememberCorrect(item.s, item.a);
       recordCorrectReview(item.s, item.a);
     } else {
-      recordWrong(item.s, item.a);
+      recordWrong(item.s, item.a, voiceErrors);
     }
+  }
 
+  function advance() {
+    var session = state.session;
     session.i += 1;
     saveSession();
 
@@ -786,6 +1102,7 @@
         : 'أتممت الجلسة كلها بلا خطأ. بارك الله فيك.';
     }
 
+    paintVoiceSummary(session.results);
     showView('results');
   }
 
@@ -905,6 +1222,23 @@
     el.wrong = $('hifz-wrong');
     el.end = $('hifz-end');
 
+    el.voiceMode = $('hifz-mode-voice');
+    el.manualMode = $('hifz-mode-manual');
+    el.voiceFallback = $('hifz-voice-fallback');
+    el.voice = $('hifz-voice');
+    el.voiceNote = $('hifz-voice-note');
+    el.voiceNext = $('hifz-voice-next');
+    el.mic = $('hifz-mic');
+    el.micPrivacy = $('hifz-voice-privacy');
+    el.micLabel = $('hifz-mic-label');
+    el.voiceStatus = $('hifz-voice-status');
+    el.voiceFeedback = $('hifz-voice-feedback');
+    el.voiceHeard = $('hifz-voice-heard');
+    el.voiceWords = $('hifz-voice-words');
+    el.voiceScore = $('hifz-voice-score');
+    el.voiceSummary = $('hifz-voice-summary');
+    el.voiceErrors = $('hifz-voice-errors');
+
     el.resultsView = $('hifz-results-view');
     el.rBack = $('hifz-r-back');
     el.rMeta = $('hifz-r-meta');
@@ -944,9 +1278,21 @@
     if (el.start) el.start.addEventListener('click', startRange);
     if (el.reviewStart) el.reviewStart.addEventListener('click', startReview);
 
+    if (el.voice && App.hifzMatch) {
+      el.voiceMode.addEventListener('click', function () { if (mic.mode !== 'voice') setVoiceMode('voice'); });
+      el.manualMode.addEventListener('click', function () { setVoiceMode('manual'); });
+      el.mic.addEventListener('click', startListening);
+      el.voiceNext.addEventListener('click', nextVoice);
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && mic.active) interruptVoice();
+    });
+    window.addEventListener('pagehide', discardMic);
+
     if (el.veil) el.veil.addEventListener('click', revealText);
     if (el.play) {
       el.play.addEventListener('click', function () {
+        if (mic.active) interruptVoice();
         if (state.playing) stopAudio();
         else playCurrent();
       });
@@ -979,6 +1325,14 @@
     }
   }
 
+  function interruptVoice() {
+    if (!mic.active) return;
+    discardMic();
+    clearVoice();
+    mic.message = 'توقّف التسميع قبل حفظ النتيجة. يمكنك البدء من جديد.';
+    paintVoice();
+  }
+
   App.hifz = {
 
     init: function () {
@@ -1000,7 +1354,7 @@
     },
 
     /* The tab is being left: stop any recitation. */
-    onHide: function () { stopAudio(); },
+    onHide: function () { interruptVoice(); stopAudio(); },
 
     /* Used by the test script. */
     getState: function () { return state; },
