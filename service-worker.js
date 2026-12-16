@@ -15,7 +15,7 @@
      far too big for a cache.
    ========================================================================== */
 
-var CACHE_NAME = 'salati-v2';
+var CACHE_NAME = 'noor-v1';
 
 var SHELL = [
   './',
@@ -29,6 +29,12 @@ var SHELL = [
   './js/data/surahs.js',
   './js/data/adhkar.js',
   './js/data/names.js',
+  './js/data/daily.js',
+  './js/data/moods.js',
+  './js/data/tafsir.js',
+  './js/data/nawawi.js',
+  './js/data/stories.js',
+  './js/data/kids.js',
   './js/prayer.js',
   './js/qibla.js',
   './js/tasbih.js',
@@ -36,6 +42,13 @@ var SHELL = [
   './js/adhkar.js',
   './js/names.js',
   './js/fasting.js',
+  './js/modes.js',
+  './js/wird.js',
+  './js/home.js',
+  './js/library.js',
+  './js/tafsir.js',
+  './js/kids.js',
+  './js/tools.js',
   './js/app.js',
   './manifest.json',
   './icons/icon-192.png',
