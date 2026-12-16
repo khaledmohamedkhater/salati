@@ -21,7 +21,49 @@ App.config = {
                      of every single ayah. That is where per-ayah audio comes
                      from, so no second request is needed. */
   QURAN_EDITIONS: 'quran-uthmani,ar.muyassar,ar.alafasy',
-  QURAN_RECITER: 'مشاري راشد العفاسي',
+
+  /* The reciters you can choose from, in the order the picker shows them.
+     Every one of these was checked on 16 Dec 2026: the edition exists in
+     https://api.alquran.cloud/v1/edition?format=audio&language=ar, the API
+     hands back an audio link for an ayah, and the file at that link really
+     downloads as an mp3 from cdn.islamic.network (checked at the first and
+     the last ayah of the Quran). `br` is the bitrate that edition is
+     published at, and the link of one ayah is built from it:
+
+       https://cdn.islamic.network/quran/audio/<br>/<id>/<n>.mp3
+
+     <n> is the ayah's place in the whole Quran (1…6236), worked out in
+     js/quran.js from the ayah counts in js/data/surahs.js — the files are
+     named that way, not after the ayah's place inside its surah.
+
+     `alt` holds the other spellings the search box should also accept. */
+  AUDIO_CDN: 'https://cdn.islamic.network/quran/audio/',
+
+  RECITERS: [
+    { id: 'ar.alafasy', br: 128, ar: 'مشاري راشد العفاسي', en: 'Mishary Rashid Alafasy',
+      alt: ['مشاري العفاسي', 'العفاسي', 'alafasy', 'afasy', 'mishary'] },
+    { id: 'ar.abdulbasitmurattal', br: 192, ar: 'عبد الباسط عبد الصمد (مرتل)', en: 'Abdul Basit Abdus-Samad',
+      alt: ['عبد الباسط', 'عبدالباسط', 'عبد الصمد', 'abdulbasit', 'abdul basit', 'basit'] },
+    { id: 'ar.mahermuaiqly', br: 128, ar: 'ماهر المعيقلي', en: 'Maher Al Muaiqly',
+      alt: ['المعيقلي', 'maher', 'muaiqly', 'maher al muaiqly'] },
+    { id: 'ar.abdurrahmaansudais', br: 192, ar: 'عبد الرحمن السديس', en: 'Abdurrahmaan As-Sudais',
+      alt: ['عبدالرحمن السديس', 'السديس', 'sudais', 'sudays', 'abdurrahman'] },
+    { id: 'ar.husary', br: 128, ar: 'محمود خليل الحصري', en: 'Mahmoud Khalil Al-Husary',
+      alt: ['الحصري', 'محمود الحصري', 'husary', 'hussary'] },
+    { id: 'ar.minshawi', br: 128, ar: 'محمد صديق المنشاوي', en: 'Muhammad Siddiq Al-Minshawi',
+      alt: ['المنشاوي', 'المنشاوى', 'minshawi', 'minshawy'] },
+    { id: 'ar.shaatree', br: 128, ar: 'أبو بكر الشاطري', en: 'Abu Bakr Ash-Shaatree',
+      alt: ['الشاطري', 'shaatre', 'shaatree', 'shatri'] },
+    { id: 'ar.hudhaify', br: 128, ar: 'علي بن عبد الرحمن الحذيفي', en: 'Ali Al-Hudhaify',
+      alt: ['الحذيفي', 'علي الحذيفي', 'hudhaify', 'huthaify'] },
+    { id: 'ar.ahmedajamy', br: 128, ar: 'أحمد بن علي العجمي', en: 'Ahmed ibn Ali Al-Ajamy',
+      alt: ['العجمي', 'أحمد العجمي', 'ajamy', 'ajmi', 'ahmed al ajamy'] },
+    { id: 'ar.muhammadayyoub', br: 128, ar: 'محمد أيوب', en: 'Muhammad Ayyoub',
+      alt: ['أيوب', 'ايوب', 'ayyoub', 'ayoub'] }
+  ],
+
+  /* The voice the reader starts with. */
+  RECITER_DEFAULT: 'ar.alafasy',
 
   /* The tafsirs offered when you tap an ayah. The first one is already
      inside the surah we download (ar.muyassar is one of the editions above),
@@ -138,6 +180,7 @@ App.config = {
     tafsir:   'salati.tafsir.',  // + surah number + tafsir name
     marks:    'salati.marks',    // the places saved by hand
     reader:   'salati.reader',   // font size and night mode
+    reciter:  'salati.reciter',  // the chosen reciter (an edition id)
     bookmark: 'salati.bookmark', // where the reader stopped last time
     adhkar:   'salati.adhkar',   // today's adhkar counters
     mode:     'salati.mode',     // general | kids | scholar

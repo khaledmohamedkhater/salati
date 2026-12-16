@@ -15,6 +15,12 @@
    - Audio is one <audio> element that is given a different link per ayah.
      While it plays, that ayah carries the .is-playing class. Every ayah has
      its own repeat count (1, 3 or 5) for memorising.
+   - The reciter is chosen from a searchable list of the voices that were
+     checked against the recitation library (see RECITERS in config.js). The
+     link of an ayah is built from the chosen edition, so the play button,
+     the small player, next/previous and the repeat all follow the choice,
+     and switching voice in the middle of a surah carries on from the same
+     ayah with the new voice. The choice is kept in localStorage.
    - The place the reader stopped is saved as a bookmark, and any ayah can be
      saved by hand as a mark you can come back to.
    - The font size and the night mode are saved too, so they are still there
@@ -39,6 +45,7 @@
     playsDone: 0,      // how many times the current ayah has played
     repeats: {},       // ayah index -> 1, 3 or 5
     loading: false,
+    reciter: cfg.RECITER_DEFAULT,   // the chosen edition, e.g. ar.alafasy
     prefs: { size: cfg.FONT_DEFAULT, night: false },
     marks: [],
     tafsir: { index: -1, edition: cfg.TAFSIRS[0].id }
@@ -48,10 +55,134 @@
 
   /* ------------------------------------------------------------ helpers --- */
 
-  /* The audio link of an ayah, with the smaller copy as a fallback. */
+  /* ------------------------------------------------------------- reciter --- */
+
+  /* Where an ayah sits in the whole Quran (1…6236). The audio files are named
+     after that number, not after the ayah's place inside its surah. The
+     running total comes from the ayah counts bundled in js/data/surahs.js, so
+     it needs no network and works on a surah that was saved long ago. */
+  var offsets = null;
+  function globalNumber(surahNumber, ayahNumber) {
+    if (!offsets) {
+      offsets = {};
+      var running = 0;
+      for (var i = 0; i < data.surahs.length; i++) {
+        offsets[data.surahs[i].n] = running;
+        running += data.surahs[i].ayahs;
+      }
+    }
+    var base = offsets[surahNumber];
+    if (typeof base !== 'number') return 0;
+    return base + ayahNumber;
+  }
+
+  function reciterById(id) {
+    for (var i = 0; i < cfg.RECITERS.length; i++) {
+      if (cfg.RECITERS[i].id === id) return cfg.RECITERS[i];
+    }
+    return null;
+  }
+
+  function currentReciter() {
+    return reciterById(state.reciter) || cfg.RECITERS[0];
+  }
+
+  function reciterName(id) {
+    var reciter = reciterById(id);
+    return reciter ? reciter.ar : '';
+  }
+
+  /* The audio link of an ayah, built from the chosen reciter's edition.
+     If the surah is not open yet, fall back to the link saved with the surah. */
   function audioUrl(ayah) {
     if (!ayah) return '';
-    return ayah.audio || ayah.audioAlt || '';
+    var reciter = currentReciter();
+    var number = state.surah ? globalNumber(state.surah.n, ayah.n) : 0;
+    if (!reciter || !number) return ayah.audio || ayah.audioAlt || '';
+    return cfg.AUDIO_CDN + reciter.br + '/' + reciter.id + '/' + number + '.mp3';
+  }
+
+  function loadReciter() {
+    var saved = store.get(cfg.KEYS.reciter, null);
+    var id = typeof saved === 'string' ? saved : (saved && saved.id);
+    if (!reciterById(id)) id = cfg.RECITER_DEFAULT;
+    if (!reciterById(id)) id = cfg.RECITERS[0].id;
+    state.reciter = id;
+  }
+
+  function saveReciter() {
+    store.set(cfg.KEYS.reciter, { id: state.reciter, at: Date.now() });
+  }
+
+  /* Arabic is written with and without hamza, tashkeel and the alef maqsura,
+     and people type a name in the middle of another word, so both the name and
+     the search text are flattened before they are compared. */
+  function flatten(text) {
+    return String(text || '')
+      .replace(/[\u0610-\u061A\u064B-\u0652\u0670\u06D6-\u06ED\u0640]/g, '')
+      .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/\u0624/g, '\u0648')
+      .replace(/\u0626/g, '\u064A')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function reciterMatches(reciter, query) {
+    var q = flatten(query);
+    if (!q) return true;
+    var packed = q.replace(/ /g, '');
+    var fields = [reciter.ar, reciter.en].concat(reciter.alt || []);
+    for (var i = 0; i < fields.length; i++) {
+      var field = flatten(fields[i]);
+      if (field.indexOf(q) > -1) return true;
+      if (packed && field.replace(/ /g, '').indexOf(packed) > -1) return true;
+    }
+    return false;
+  }
+
+  function renderReciterList(query) {
+    if (!el.reciterList) return;
+    var html = '';
+    var shown = 0;
+    for (var i = 0; i < cfg.RECITERS.length; i++) {
+      var reciter = cfg.RECITERS[i];
+      if (!reciterMatches(reciter, query)) continue;
+      shown += 1;
+      var isCurrent = reciter.id === state.reciter;
+      html += '<button class="reciter-row' + (isCurrent ? ' is-current' : '') + '" type="button" ' +
+                'role="option" aria-selected="' + (isCurrent ? 'true' : 'false') + '" ' +
+                'data-reciter="' + reciter.id + '">' +
+                '<span class="reciter-tick" aria-hidden="true">' + (isCurrent ? '✓' : '') + '</span>' +
+                '<span class="reciter-text">' +
+                  '<span class="reciter-name">' + reciter.ar + '</span>' +
+                  '<span class="reciter-en" dir="ltr">' + reciter.en + '</span>' +
+                '</span>' +
+              '</button>';
+    }
+    el.reciterList.innerHTML = html;
+    if (el.reciterEmpty) el.reciterEmpty.hidden = shown > 0;
+  }
+
+  /* The name shown on the button that opens the picker. */
+  function paintReciter() {
+    var reciter = currentReciter();
+    if (el.reciterCurrent) el.reciterCurrent.textContent = reciter.ar;
+    if (el.reciterBar) el.reciterBar.setAttribute('data-reciter', reciter.id);
+  }
+
+  /* Switch voice. If an ayah is playing it starts again with the new voice
+     from the same ayah; the highlight and the repeat count stay where they are. */
+  function setReciter(id) {
+    if (!reciterById(id) || id === state.reciter) return;
+    var wasPlaying = state.playing >= 0 && audio && !audio.paused;
+    state.reciter = id;
+    saveReciter();
+    paintReciter();
+    renderReciterList(el.reciterSearch ? el.reciterSearch.value : '');
+    if (wasPlaying && state.surah) playAyah(state.playing, false);
   }
 
   /* The API sends a hidden BOM character at the start of some ayahs. */
@@ -509,6 +640,29 @@
     return next;
   }
 
+  /* Load a file into a throwaway element just to see whether it exists.
+     Used only after a failure, to tell "this voice has no recording of this
+     ayah" apart from "the network is down". */
+  function probeAudio(url) {
+    return new Promise(function (resolve) {
+      var probe = new Audio();
+      var settled = false;
+      var timer = setTimeout(function () { finish(false); }, 6000);
+      function finish(ok) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        probe.removeAttribute('src');
+        resolve(ok);
+      }
+      probe.preload = 'auto';
+      probe.addEventListener('loadedmetadata', function () { finish(true); });
+      probe.addEventListener('canplay', function () { finish(true); });
+      probe.addEventListener('error', function () { finish(false); });
+      probe.src = url;
+    });
+  }
+
   function ensureAudio() {
     if (audio) return audio;
     audio = new Audio();
@@ -536,8 +690,33 @@
 
     audio.addEventListener('error', function () {
       // A broken link or no network: say it, do not pretend it played.
+      var index = state.playing;
+      var ayah = state.surah && index >= 0 ? state.surah.ayahs[index] : null;
       stopAudio();
-      setStatus('تعذّر تشغيل التلاوة. تأكد من اتصال الإنترنت ثم حاول مرة أخرى.');
+
+      var networkMessage = 'تعذّر تشغيل التلاوة. تأكد من اتصال الإنترنت ثم حاول مرة أخرى.';
+      if (!ayah) {
+        setStatus(networkMessage);
+        return;
+      }
+      if (!navigator.onLine) {
+        setStatus(networkMessage);
+        return;
+      }
+
+      // The library does not carry every ayah in every voice. Ask two files:
+      // the one that just failed, and a file that is known to be there. If the
+      // known one loads and this one does not, this voice has no recording.
+      var failed = audioUrl(ayah);
+      var control = cfg.AUDIO_CDN + cfg.RECITERS[0].br + '/' + cfg.RECITERS[0].id + '/1.mp3';
+      Promise.all([probeAudio(failed), probeAudio(control)]).then(function (out) {
+        if (!out[0] && out[1]) {
+          setStatus('لا يوجد تسجيل لهذه الآية (' + ayah.n + ') بصوت ' + reciterName(state.reciter) +
+            '. اختر قارئًا آخر من زر القارئ أعلى السورة.');
+        } else {
+          setStatus(networkMessage);
+        }
+      });
     });
 
     return audio;
@@ -593,7 +772,8 @@
 
     var link = audioUrl(ayah);
     if (!link) {
-      setStatus('لا يوجد تسجيل لهذه الآية.');
+      setStatus('لا يوجد تسجيل لهذه الآية بصوت ' + reciterName(state.reciter) +
+        '. اختر قارئًا آخر من زر القارئ أعلى السورة.');
       return;
     }
 
@@ -810,6 +990,13 @@
     el.tafsirMark   = $('tafsir-mark');
     el.marksSheet   = $('marks-sheet');
     el.marksList    = $('marks-list');
+    el.reciterBar     = $('reciter-open');
+    el.reciterCurrent = $('reciter-current');
+    el.reciterSheet   = $('reciter-sheet');
+    el.reciterSearch  = $('reciter-search');
+    el.reciterClear   = $('reciter-search-clear');
+    el.reciterList    = $('reciter-list');
+    el.reciterEmpty   = $('reciter-empty');
   }
 
   function wire() {
@@ -981,6 +1168,45 @@
       });
     }
 
+    // --- the reciter picker ---
+    if (el.reciterBar) {
+      el.reciterBar.addEventListener('click', function () {
+        if (el.reciterSearch) el.reciterSearch.value = '';
+        if (el.reciterClear) el.reciterClear.hidden = true;
+        renderReciterList('');
+        openSheet(el.reciterSheet);
+        // Put the cursor in the search box so a name can be typed straight away.
+        if (el.reciterSearch) setTimeout(function () { el.reciterSearch.focus(); }, 60);
+      });
+    }
+
+    if (el.reciterSearch) {
+      el.reciterSearch.addEventListener('input', function () {
+        if (el.reciterClear) el.reciterClear.hidden = !el.reciterSearch.value;
+        renderReciterList(el.reciterSearch.value);
+      });
+    }
+
+    if (el.reciterClear) {
+      el.reciterClear.addEventListener('click', function () {
+        if (el.reciterSearch) {
+          el.reciterSearch.value = '';
+          el.reciterSearch.focus();
+        }
+        el.reciterClear.hidden = true;
+        renderReciterList('');
+      });
+    }
+
+    if (el.reciterList) {
+      el.reciterList.addEventListener('click', function (event) {
+        var row = event.target.closest ? event.target.closest('[data-reciter]') : null;
+        if (!row) return;
+        setReciter(row.getAttribute('data-reciter'));
+        closeSheet(el.reciterSheet);
+      });
+    }
+
     // --- the small player under the reader ---
     if (el.playerPlay) {
       el.playerPlay.addEventListener('click', function () {
@@ -1069,6 +1295,7 @@
         closeSheet(el.pageSheet);
         closeSheet(el.tafsirSheet);
         closeSheet(el.marksSheet);
+        closeSheet(el.reciterSheet);
         closeSheet($('name-sheet'));
       }
     });
@@ -1082,7 +1309,9 @@
       cacheDom();
       loadPrefs();
       loadMarks();
+      loadReciter();
       applyPrefs();
+      paintReciter();
       renderList();
       wire();
     },
