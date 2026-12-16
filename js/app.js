@@ -3,7 +3,8 @@
 
    It does five things:
    1. Keeps the user's settings (place + calculation method) in localStorage.
-   2. Switches between the three tabs.
+   2. Switches between the seven tabs, and tells the section being opened that
+      it is now on screen (App.showHooks).
    3. Fills the calculation-method list and the city picker.
    4. Asks the browser for the location, with a calm fallback when it refuses.
    5. Registers the service worker, which is what makes the app installable.
@@ -19,6 +20,15 @@
   var CAIRO = cfg.CITIES[0];
 
   App.state = { settings: null };
+
+  /* Every section can leave a function here. app.js runs it when that tab is
+     opened, and passes `again` = true when the tab was already the active one
+     (so the Quran and the adhkar can go back to their own first screen). */
+  App.showHooks = App.showHooks || {};
+  App.hideHooks = App.hideHooks || {};
+
+  /* Which tab is on screen, so app.js can tell it when it is being left. */
+  var activePanel = 'prayer';
 
   /* ------------------------------------------------------------ notice --- */
 
@@ -104,12 +114,18 @@
 
   /* --------------------------------------------------------------- tabs --- */
 
+  function activate(name, again) {
+    var hook = App.showHooks[name];
+    if (hook) hook(!!again);
+  }
+
   function setupTabs() {
     var tabs = document.querySelectorAll('.tab');
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].addEventListener('click', function (event) {
         var button = event.currentTarget;
         var name = button.getAttribute('data-panel');
+        var again = button.classList.contains('is-active');
 
         var all = document.querySelectorAll('.tab');
         for (var j = 0; j < all.length; j++) {
@@ -122,6 +138,16 @@
         for (var k = 0; k < panels.length; k++) {
           panels[k].classList.toggle('is-active', panels[k].id === 'panel-' + name);
         }
+
+        // A new tab always starts at the top of the page.
+        window.scrollTo(0, 0);
+
+        if (name !== activePanel) {
+          var leaving = App.hideHooks[activePanel];
+          if (leaving) leaving();
+          activePanel = name;
+        }
+        activate(name, again);
       });
     }
   }
@@ -166,6 +192,7 @@
       var next = Object.assign({}, App.state.settings, { method: method });
       saveSettings(next);
       App.prayer.reset();
+      App.fasting.reset();
     });
   }
 
@@ -246,6 +273,7 @@
       close();
       App.hideNotice();
       App.prayer.reset();
+      App.fasting.reset();
     });
 
     var gpsBtn = document.getElementById('btn-use-gps');
@@ -262,6 +290,7 @@
           close();
           App.hideNotice();
           App.prayer.reset();
+          App.fasting.reset();
         }).catch(function (error) {
           showError(error.message + ' يمكنك اختيار مدينة من القائمة.');
         }).then(function () {
@@ -295,6 +324,7 @@
         close();
         App.hideNotice();
         App.prayer.reset();
+        App.fasting.reset();
       });
     }
   }
@@ -323,6 +353,17 @@
     App.prayer.init();
     App.qibla.init();
     App.tasbih.init();
+    App.quran.init();
+    App.adhkar.init();
+    App.names.init();
+    App.fasting.init();
+
+    App.showHooks.quran   = App.quran.onShow;
+    App.showHooks.adhkar  = App.adhkar.onShow;
+    App.showHooks.names   = App.names.onShow;
+    App.showHooks.fasting = App.fasting.onShow;
+    App.hideHooks.quran   = App.quran.onHide;
+
     setupTabs();
     setupSheet();
     registerServiceWorker();

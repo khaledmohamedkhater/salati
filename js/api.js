@@ -8,6 +8,8 @@
       does not need a new request for tomorrow, and the answer is saved in
       localStorage so opening the app again costs nothing.
 
+   The Quran reader reuses getJson() below for api.alquran.cloud.
+
    If the network is down we keep using the saved copy and tell the user.
    ========================================================================== */
 
@@ -83,6 +85,12 @@
   }
 
   App.api = {
+
+    /* A small shared door to any json endpoint: same timeout, same friendly
+       error. Used by the Quran reader, which talks to a different service. */
+    getJson: function (url, timeoutMs) {
+      return fetchJson(url, timeoutMs);
+    },
 
     /* ---------- calculation methods ---------- */
 

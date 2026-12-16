@@ -7,8 +7,21 @@ window.App = window.App || {};
 
 App.config = {
 
-  /* The only web service this stage uses. No key, no account, free. */
+  /* Prayer times and the Hijri date. No key, no account, free. */
   API: 'https://api.aladhan.com/v1',
+
+  /* The Quran service (surah list, ayah text, tafsir and per-ayah audio).
+     Also free and keyless. Everything else in the app is bundled locally. */
+  QURAN_API: 'https://api.alquran.cloud/v1',
+
+  /* What we ask for in one request when a surah is opened:
+     quran-uthmani = the Uthmani script,
+     ar.muyassar   = the simplified tafsir shown under every ayah,
+     ar.alafasy    = the reciter, whose answer also carries the audio link
+                     of every single ayah. That is where per-ayah audio comes
+                     from, so no second request is needed. */
+  QURAN_EDITIONS: 'quran-uthmani,ar.muyassar,ar.alafasy',
+  QURAN_RECITER: 'مشاري راشد العفاسي',
 
   /* 5 = Egyptian General Authority of Survey (the default in Egypt). */
   DEFAULT_METHOD: 5,
@@ -79,11 +92,18 @@ App.config = {
     settings: 'salati.settings',
     tasbih:   'salati.tasbih',
     cal:      'salati.cal.',     // + coordinates + method + month
-    methods:  'salati.methods'
+    methods:  'salati.methods',
+    quran:    'salati.quran.',   // + surah number (one downloaded surah)
+    bookmark: 'salati.bookmark', // where the reader stopped last time
+    adhkar:   'salati.adhkar'    // today's adhkar counters
   },
 
   /* A saved month of prayer times is re-downloaded once a day,
      so the numbers stay fresh without calling the API on every visit. */
   CAL_TTL_MS: 24 * 60 * 60 * 1000,
-  METHODS_TTL_MS: 7 * 24 * 60 * 60 * 1000
+  METHODS_TTL_MS: 7 * 24 * 60 * 60 * 1000,
+
+  /* A downloaded surah never changes, so it is kept forever. When the
+     browser runs out of room we drop the oldest ones (see js/quran.js). */
+  QURAN_KEEP: 30
 };
