@@ -1298,6 +1298,156 @@ body {
 .tool-ar.small { font-size: 12px; }
 .tool-wide { flex: 1; }
 
+/* --------------------------------------------- the reciter button and sheet */
+
+/* A single bar under the reader tools: the voice you are listening to, and
+   the way into the list. One-handed reach, so it sits low and full width. */
+.reciter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+.reciter-bar:active { transform: scale(0.99); }
+.reciter-ico { width: 18px; height: 18px; flex: none; color: var(--gold); }
+.reciter-bar-label { flex: none; font-size: 11.5px; color: var(--muted); }
+.reciter-bar-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reciter-chev { width: 15px; height: 15px; flex: none; color: var(--muted); }
+
+.reciter-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  margin: 0 0 12px;
+  padding: 0 10px 0 12px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.25);
+}
+.reciter-search:focus-within { border-color: rgba(227, 189, 106, 0.6); }
+.reciter-search-ico { width: 17px; height: 17px; flex: none; color: var(--muted); }
+.reciter-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14.5px;
+  text-align: right;
+  outline: none;
+}
+.reciter-search input::placeholder { color: var(--muted); }
+.reciter-search input::-webkit-search-cancel-button,
+.reciter-search input::-webkit-search-decoration { display: none; }
+.reciter-search-clear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  cursor: pointer;
+}
+.reciter-search-clear svg { width: 13px; height: 13px; }
+
+.reciter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 48vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* On a phone the list is the only part that scrolls: the title, the search box
+   and the note underneath stay where they are, even on a short screen. */
+#reciter-sheet .sheet-card {
+  display: flex;
+  flex-direction: column;
+  max-height: 84vh;
+  overflow: hidden;
+}
+#reciter-sheet .reciter-list {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+#reciter-sheet .sheet-hint { margin: 12px 0 0; }
+
+.reciter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+.reciter-row:active { transform: scale(0.99); }
+.reciter-tick {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1;
+  color: transparent;
+}
+.reciter-row.is-current {
+  border-color: rgba(227, 189, 106, 0.55);
+  background: var(--gold-soft);
+}
+.reciter-row.is-current .reciter-tick {
+  border-color: rgba(227, 189, 106, 0.6);
+  background: var(--gold);
+  color: #08170f;
+}
+.reciter-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.reciter-name { font-size: 15px; font-weight: 700; }
+.reciter-row.is-current .reciter-name { color: var(--gold); }
+.reciter-en { font-size: 11px; color: var(--muted); }
+
+body[data-mode="kids"] .reciter-bar,
+body[data-mode="kids"] .reciter-row { background: #fff6e8; }
+body[data-mode="kids"] .reciter-search { background: #fff6e8; }
+html.night .reciter-bar,
+html.night .reciter-row { background: rgba(255, 255, 255, 0.02); }
+
 /* --------------------------------------------------- the ayah's own buttons */
 
 .ayah-actions { display: flex; align-items: center; gap: 6px; }
