@@ -243,6 +243,26 @@
           </div>
         </div>
 
+        <!-- الحفظ والتسميع: المدخل إلى جلسات التسميع وسجل الأخطاء.
+             التقدّم في الحفظ يظهر هنا وفي شريط صغير داخل كل سورة. -->
+        <button class="hifz-entry" id="hifz-open" type="button">
+          <span class="hifz-entry-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 5.5c2.6-1.1 5.4-1.1 8 0 2.6-1.1 5.4-1.1 8 0v12c-2.6-1.1-5.4-1.1-8 0-2.6-1.1-5.4-1.1-8 0z"
+                    fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M12 5.5v12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="hifz-entry-text">
+            <span class="hifz-entry-title">الحفظ والتسميع</span>
+            <span class="hifz-entry-sub" id="hifz-open-sub">ابدأ أول جلسة تسميع</span>
+          </span>
+          <svg class="hifz-entry-chev" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.9"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
         <button class="resume-card" id="quran-resume" type="button" hidden>
           <span class="resume-text">
             <span class="resume-label">متابعة القراءة</span>
@@ -341,6 +361,160 @@
         <button class="btn btn-ghost btn-small" id="reader-compare" type="button" hidden>قارن تفاسير هذه السورة</button>
 
         <div class="reader-foot" id="reader-foot" hidden></div>
+      </div>
+
+      <!-- ==============================================================
+           الحفظ والتسميع — three screens inside the same tab:
+           the start screen, a session, and the result of a session.
+           ============================================================== -->
+
+      <div id="hifz-setup-view" hidden>
+        <div class="reader-head">
+          <button class="icon-btn" id="hifz-back" type="button" aria-label="رجوع إلى قائمة السور">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.9"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="reader-titles">
+            <span class="reader-title">الحفظ والتسميع</span>
+            <span class="reader-meta">تسميع من الذاكرة، ثم مراجعة الأخطاء</span>
+          </div>
+        </div>
+
+        <button class="hifz-resume" id="hifz-resume" type="button" hidden>
+          <span class="hifz-resume-text">
+            <span class="hifz-resume-label">لديك جلسة لم تُكملها</span>
+            <span class="hifz-resume-name" id="hifz-resume-name">—</span>
+          </span>
+          <span class="hifz-resume-go">متابعة</span>
+        </button>
+
+        <div class="card hifz-block">
+          <p class="card-title">المراجعة</p>
+          <p class="hifz-due-line" id="hifz-due-line">—</p>
+          <div class="hifz-due-list" id="hifz-due-list"></div>
+          <button class="btn btn-primary" id="hifz-review-start" type="button" disabled>ابدأ المراجعة</button>
+        </div>
+
+        <div class="card hifz-block">
+          <p class="card-title">جلسة تسميع جديدة</p>
+
+          <label class="hifz-field" for="hifz-surah">
+            <span>السورة</span>
+            <select id="hifz-surah"></select>
+          </label>
+
+          <div class="hifz-range">
+            <label class="hifz-field" for="hifz-from">
+              <span>من الآية</span>
+              <select id="hifz-from"></select>
+            </label>
+            <label class="hifz-field" for="hifz-to">
+              <span>إلى الآية</span>
+              <select id="hifz-to"></select>
+            </label>
+          </div>
+
+          <p class="hifz-count" id="hifz-count">—</p>
+          <p class="hifz-err" id="hifz-err" role="status" hidden></p>
+          <button class="btn btn-primary" id="hifz-start" type="button">ابدأ الجلسة</button>
+        </div>
+
+        <p class="source-note">النص مخفي حتى تكشفه بنفسك، ثم تحكم: صحيح أو غلط.</p>
+      </div>
+
+      <div id="hifz-session-view" hidden>
+        <div class="reader-head">
+          <button class="icon-btn" id="hifz-exit" type="button" aria-label="إنهاء الجلسة والرجوع">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.9"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="reader-titles">
+            <span class="reader-title" id="hifz-s-title">—</span>
+            <span class="reader-meta" id="hifz-s-progress">—</span>
+          </div>
+        </div>
+
+        <div class="bar hifz-session-bar" aria-hidden="true">
+          <div class="bar-fill" id="hifz-s-fill" style="width:0%"></div>
+        </div>
+
+        <p class="hifz-status" id="hifz-s-status" role="status" hidden></p>
+        <button class="btn btn-ghost btn-small" id="hifz-s-retry" type="button" hidden>إعادة المحاولة</button>
+
+        <div class="hifz-ayah-card" id="hifz-ayah-card">
+          <div class="hifz-ayah-head">
+            <span class="hifz-ayah-num" id="hifz-ayah-num">1</span>
+            <span class="hifz-ayah-surah" id="hifz-ayah-surah">—</span>
+          </div>
+
+          <button class="hifz-veil" id="hifz-veil" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" fill="none"
+                    stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+            <span>سمّع من ذاكرتك، ثم اضغط لكشف الآية</span>
+          </button>
+
+          <p class="hifz-ayah-text" id="hifz-ayah-text" hidden dir="rtl"></p>
+        </div>
+
+        <div class="hifz-listen">
+          <button class="hifz-play" id="hifz-play" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5.5v13l11-6.5z" fill="currentColor"/>
+            </svg>
+            <span id="hifz-play-label">استمع</span>
+          </button>
+          <button class="hifz-repeat" id="hifz-repeat" type="button" dir="ltr"
+                  aria-label="تكرار الآية">×1</button>
+        </div>
+
+        <div class="hifz-marks">
+          <button class="hifz-mark is-right" id="hifz-right" type="button">صحيح</button>
+          <button class="hifz-mark is-wrong" id="hifz-wrong" type="button">غلط</button>
+        </div>
+
+        <button class="btn btn-ghost btn-small" id="hifz-end" type="button">إنهاء الجلسة</button>
+      </div>
+
+      <div id="hifz-results-view" hidden>
+        <div class="reader-head">
+          <button class="icon-btn" id="hifz-r-back" type="button" aria-label="رجوع">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.9"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="reader-titles">
+            <span class="reader-title">نتيجة الجلسة</span>
+            <span class="reader-meta" id="hifz-r-meta">—</span>
+          </div>
+        </div>
+
+        <div class="hifz-score">
+          <div class="hifz-score-box is-right">
+            <span class="hifz-score-num" id="hifz-r-right">0</span>
+            <span class="hifz-score-label">صحيح</span>
+          </div>
+          <div class="hifz-score-box is-wrong">
+            <span class="hifz-score-num" id="hifz-r-wrong">0</span>
+            <span class="hifz-score-label">غلط</span>
+          </div>
+        </div>
+
+        <div class="card hifz-block" id="hifz-wrong-card" hidden>
+          <p class="card-title">آيات تحتاج مراجعة</p>
+          <div class="hifz-wrong-list" id="hifz-wrong-list"></div>
+        </div>
+
+        <p class="hifz-note" id="hifz-r-note"></p>
+        <button class="btn btn-primary" id="hifz-r-again" type="button">إعادة الجلسة</button>
+        <button class="btn btn-ghost btn-small" id="hifz-r-done" type="button">تم</button>
       </div>
 
     </section>
@@ -880,6 +1054,7 @@
 <script src="js/qibla.js"></script>
 <script src="js/tasbih.js"></script>
 <script src="js/quran.js"></script>
+<script src="js/hifz.js"></script>
 <script src="js/adhkar.js"></script>
 <script src="js/names.js"></script>
 <script src="js/fasting.js"></script>

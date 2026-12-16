@@ -16,7 +16,7 @@
    ========================================================================== */
 
 /* Invalidate the old app shell so fixes and the matching markup ship together. */
-var CACHE_NAME = 'noor-v2-fixes';
+var CACHE_NAME = 'noor-v2-hifz';
 
 var SHELL = [
   './',
@@ -40,6 +40,7 @@ var SHELL = [
   './js/qibla.js',
   './js/tasbih.js',
   './js/quran.js',
+  './js/hifz.js',
   './js/adhkar.js',
   './js/names.js',
   './js/fasting.js',
