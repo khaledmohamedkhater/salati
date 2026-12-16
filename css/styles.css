@@ -931,6 +931,7 @@ body {
 /* The ayah we just jumped to from a juz or a page. */
 .ayah.is-target { box-shadow: 0 0 0 2px rgba(127, 209, 168, 0.5); }
 
+#reader-tail { height: 1px; }
 .reader-foot { padding: 6px 0 10px; text-align: center; }
 #quran-reader-view { padding-bottom: 58px; }
 #quran-reader-view.is-playing-audio { padding-bottom: 132px; }
@@ -941,7 +942,7 @@ body {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(64px + env(safe-area-inset-bottom));
+  bottom: calc(76px + env(safe-area-inset-bottom));
   width: calc(100% - 32px);
   max-width: 608px;
   display: flex;
@@ -1484,6 +1485,25 @@ html.night .reciter-row { background: rgba(255, 255, 255, 0.02); }
 
 /* ------------------------------------------------------------ tafsir sheet */
 
+#tafsir-sheet .sheet-card {
+  max-height: 88dvh;
+  padding-bottom: calc(42px + env(safe-area-inset-bottom));
+  overscroll-behavior-y: contain;
+}
+
+.tafsir-scroll-hint {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 6px 0 0;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.tafsir-scroll-hint.is-at-end { visibility: hidden; }
+
 .seg {
   display: flex;
   gap: 6px;
@@ -1795,6 +1815,10 @@ html.night .adhkar-card { background: linear-gradient(160deg, #101010, #080808);
 .mood-ref { margin: 6px 0 0; font-size: 11px; color: var(--muted); }
 
 /* the mode picker (home card + tools card + first-run sheet) */
+#mode-sheet[data-first-run="1"] .sheet-backdrop {
+  background: rgba(0, 0, 0, 0.27);
+  backdrop-filter: none;
+}
 .mode-card { margin-top: 14px; }
 
 .mode-row { display: grid; gap: 8px; }
@@ -2029,6 +2053,7 @@ html.night .adhkar-card { background: linear-gradient(160deg, #101010, #080808);
 }
 .zakat-line { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
 .zakat-line strong { font-variant-numeric: tabular-nums; }
+.zakat-error { color: var(--danger); }
 .zakat-due strong { color: var(--gold); font-size: 16px; }
 
 /* the parental lock */
