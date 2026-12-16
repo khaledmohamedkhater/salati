@@ -25,6 +25,10 @@
      saved by hand as a mark you can come back to.
    - The font size and the night mode are saved too, so they are still there
      next time.
+   - The tajweed toggle paints the same ayahs with the rules of tajweed in
+     colour. The tagged text comes from quran.com, one surah at a time, and
+     only when the toggle is on (see js/tajweed.js). With it off — or when the
+     tagged text cannot be had — the plain Uthmani text is shown as before.
    ========================================================================== */
 
 (function () {
@@ -50,7 +54,7 @@
     repeats: {},       // ayah index -> 1, 3 or 5
     loading: false,
     reciter: cfg.RECITER_DEFAULT,   // the chosen edition, e.g. ar.alafasy
-    prefs: { size: cfg.FONT_DEFAULT, night: false },
+    prefs: { size: cfg.FONT_DEFAULT, night: false, tajweed: false },
     marks: [],
     tafsir: { index: -1, edition: cfg.TAFSIRS[0].id }
   };
@@ -361,7 +365,11 @@
     var saved = store.get(cfg.KEYS.reader, null);
     var size = saved && parseInt(saved.size, 10);
     if (!size || size < cfg.FONT_MIN || size > cfg.FONT_MAX) size = cfg.FONT_DEFAULT;
-    state.prefs = { size: size, night: !!(saved && saved.night) };
+    state.prefs = {
+      size: size,
+      night: !!(saved && saved.night),
+      tajweed: !!(saved && saved.tajweed)
+    };
   }
 
   function savePrefs() {
@@ -378,6 +386,10 @@
     if (night) night.setAttribute('aria-pressed', state.prefs.night ? 'true' : 'false');
     if (el.fontUp) el.fontUp.disabled = state.prefs.size >= cfg.FONT_MAX;
     if (el.fontDown) el.fontDown.disabled = state.prefs.size <= cfg.FONT_MIN;
+
+    if (el.tjToggle) el.tjToggle.setAttribute('aria-pressed', state.prefs.tajweed ? 'true' : 'false');
+    if (el.tjLegend) el.tjLegend.hidden = !state.prefs.tajweed;
+    if (!state.prefs.tajweed && el.tjFallback) el.tjFallback.hidden = true;
   }
 
   function changeFont(direction) {
@@ -393,6 +405,84 @@
     state.prefs.night = !state.prefs.night;
     savePrefs();
     applyPrefs();
+  }
+
+  /* ------------------------------------------------------------ tajweed --- */
+
+  /* The HTML of one ayah's text: plain, or coloured when the toggle is on and
+     the tagged text of this surah is already saved. js/tajweed.js owns both
+     the parsing and the colours; this only asks it. */
+  function ayahMarkup(surah, ayah) {
+    return App.tajweed.markup(surah.n, ayah.n, ayah.text);
+  }
+
+  /* Repaint the text of every ayah already on the page, without touching the
+     cards themselves — so the scroll position, the playing ayah, the marks
+     and the tafsir all stay exactly where they are. */
+  function paintTajweed() {
+    if (!el.body || !state.surah) return;
+    var blocks = el.body.querySelectorAll('.ayah');
+    for (var i = 0; i < blocks.length; i++) {
+      var index = parseInt(blocks[i].getAttribute('data-i'), 10);
+      var ayah = state.surah.ayahs[index];
+      var paragraph = blocks[i].querySelector('.ayah-text');
+      if (!ayah || !paragraph) continue;
+      paragraph.innerHTML = ayahMarkup(state.surah, ayah);
+    }
+  }
+
+  /* Fetch the tagged text of the open surah, then colour it in. If it cannot
+     be had, the plain text stays and a short Arabic note says so. */
+  function warmTajweed(n) {
+    if (!state.prefs.tajweed || !n) return;
+    App.tajweed.load(n).then(function () {
+      if (!state.prefs.tajweed || !state.surah || state.surah.n !== n) return;
+      if (el.tjFallback) el.tjFallback.hidden = true;
+      paintTajweed();
+    }).catch(function () {
+      if (!state.prefs.tajweed || !state.surah || state.surah.n !== n) return;
+      if (el.tjFallback) el.tjFallback.hidden = false;
+    });
+  }
+
+  function toggleTajweed() {
+    state.prefs.tajweed = !state.prefs.tajweed;
+    savePrefs();
+    applyPrefs();
+    paintTajweed();
+    if (state.prefs.tajweed && state.surah) warmTajweed(state.surah.n);
+  }
+
+  /* ------------------------------------------------------------- legend --- */
+
+  var flashTimer = null;
+
+  /* Light every place of one rule in the open surah for a moment, and bring
+     the first of them into view when it is off screen. */
+  function flashRule(rule) {
+    if (!el.body || !state.surah) return;
+    var spans = el.body.querySelectorAll('.tj[data-rule="' + rule + '"]');
+    if (!spans.length) {
+      setStatus('لا يوجد موضع لهذا الحكم في السورة المفتوحة.');
+      return;
+    }
+    setStatus('');
+    for (var i = 0; i < spans.length; i++) spans[i].classList.add('is-flash');
+    if (flashTimer) clearTimeout(flashTimer);
+    flashTimer = setTimeout(function () {
+      var lit = el.body.querySelectorAll('.tj.is-flash');
+      for (var j = 0; j < lit.length; j++) lit[j].classList.remove('is-flash');
+    }, 2000);
+
+    var first = spans[0].getBoundingClientRect();
+    if (first.top < 70 || first.bottom > window.innerHeight - 90) {
+      var top = first.top + window.pageYOffset - 140;
+      window.scrollTo(0, top > 0 ? top : 0);
+    }
+  }
+
+  function renderLegend() {
+    if (el.tjLegend) el.tjLegend.innerHTML = App.tajweed.legendHtml();
   }
 
   /* --------------------------------------------------------------- marks --- */
@@ -573,6 +663,7 @@
     if (el.more) el.more.hidden = true;
     if (el.foot) el.foot.hidden = true;
     if (el.retry) el.retry.hidden = true;
+    if (el.tjFallback) el.tjFallback.hidden = true;
 
     window.scrollTo(0, 0);
     setStatus('جارٍ تحميل السورة…');
@@ -584,6 +675,7 @@
       state.surah = result.surah;
       setStatus('');
       appendAyahs(CHUNK_SIZE);
+      warmTajweed(n);
       saveBookmark(n, ayah || 1);
       if (App.wird) App.wird.markQuran();
       if (el.compare) el.compare.setAttribute('data-surah', String(n));
@@ -638,7 +730,7 @@
                     '</button>' +
                   '</div>' +
                 '</div>' +
-                '<p class="ayah-text">' + a.text + '</p>' +
+                '<p class="ayah-text">' + ayahMarkup(surah, a) + '</p>' +
                 (a.tafsir ? '<p class="ayah-tafsir">' + a.tafsir + '</p>' : '') +
               '</article>';
     }
@@ -1056,6 +1148,9 @@
     el.compare      = $('reader-compare');
     el.fontUp       = $('font-up');
     el.fontDown     = $('font-down');
+    el.tjToggle     = $('tj-toggle');
+    el.tjLegend     = $('tj-legend');
+    el.tjFallback   = $('tj-fallback');
     el.juzSheet     = $('juz-sheet');
     el.juzGrid      = $('juz-grid');
     el.pageSheet    = $('page-sheet');
@@ -1183,6 +1278,15 @@
     if (el.fontDown) el.fontDown.addEventListener('click', function () { changeFont(-1); });
     var night = $('night-toggle');
     if (night) night.addEventListener('click', toggleNight);
+    if (el.tjToggle) el.tjToggle.addEventListener('click', toggleTajweed);
+
+    // --- the colour legend: tap a rule to see where it is in the surah ---
+    if (el.tjLegend) {
+      el.tjLegend.addEventListener('click', function (event) {
+        var row = event.target.closest ? event.target.closest('[data-rule]') : null;
+        if (row) flashRule(row.getAttribute('data-rule'));
+      });
+    }
 
     // --- marks ---
     var marksBtn = $('btn-marks');
@@ -1407,6 +1511,7 @@
       applyPrefs();
       paintReciter();
       renderList();
+      renderLegend();
       wire();
     },
 
