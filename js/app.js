@@ -38,9 +38,10 @@
   /* `tag` names the kind of message, so the app can hide only the one it
      replaced instead of wiping a newer message. */
   App.showNotice = function (text, buttonLabel, onClick, tag) {
-    var box = document.getElementById('notice');
-    var label = document.getElementById('notice-text');
-    var btn = document.getElementById('notice-btn');
+    var id = tag === 'network' ? 'network-notice' : 'notice';
+    var box = document.getElementById(id);
+    var label = document.getElementById(id + '-text');
+    var btn = document.getElementById(id + '-btn');
     if (!box || !label || !btn) return;
 
     label.textContent = text;
@@ -59,8 +60,10 @@
 
   /* Hides the message. Pass a tag to hide only that one. */
   App.hideNotice = function (tag) {
-    var box = document.getElementById('notice');
-    var label = document.getElementById('notice-text');
+    if (!tag) App.hideNotice('network');
+    var id = tag === 'network' ? 'network-notice' : 'notice';
+    var box = document.getElementById(id);
+    var label = document.getElementById(id + '-text');
     if (!box || !label) return;
     if (tag && box.dataset.tag && box.dataset.tag !== tag) return;
     box.hidden = true;
@@ -384,6 +387,7 @@
     App.showHooks.library = App.library.onShow;
     App.showHooks.tools   = App.tools.onShow;
     App.hideHooks.quran   = App.quran.onHide;
+    App.hideHooks.tools   = App.tools.onHide;
 
     setupTabs();
     setupSheet();
@@ -415,16 +419,16 @@
     App.showNotice('جارٍ تحديد موقعك لعرض مواقيت مدينتك…', null, null, 'locating');
 
     locate().then(function (position) {
+      if (App.state.settings.source !== 'default') return;
       saveSettings({
         lat: position.lat, lng: position.lng, label: 'موقعي الحالي', source: 'gps',
-        method: fallback.method
+        method: App.state.settings.method
       });
       App.hideNotice('locating');
       App.prayer.reset();
+      App.fasting.reset();
     }).catch(function (error) {
-      // If the prayer times also failed to load, the network message already
-      // on screen explains more than this one, so leave it alone.
-      if (!App.prayer.getModel()) return;
+      if (App.state.settings.source !== 'default') return;
       App.showNotice(
         error.message + ' نعرض الآن مواقيت القاهرة. اختر مدينتك لتكون المواقيت دقيقة.',
         'اختر مدينة',

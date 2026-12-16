@@ -37,6 +37,10 @@
   var el = {};
   var audio = null;
   var scrollTimer = null;
+  var readerLoad = 0;
+  var renderedCount = 0;
+  var ayahObserver = null;
+  var CHUNK_SIZE = 12;
 
   var state = {
     view: 'list',      // 'list' or 'reader'
@@ -201,6 +205,18 @@
 
   /* -------------------------------------------------------- saved surahs --- */
 
+  // Match only the opening phrase, with optional vowel/Quranic marks on
+  // each letter. Keep the untouched original text after the prefix.
+  var openingBasmala = new RegExp('^(?:' + ['بسم', '[اٱ]لله', '[اٱ]لرحمن', '[اٱ]لرحيم'].map(function (word) {
+    return word.match(/\[[^\]]+\]|./gu).join('[\\p{M}\u0640]*') + '[\\p{M}\u0640]*';
+  }).join('\\s+') + '|﷽)\\s+(?=\\S)', 'u');
+
+  function readerText(text, surah, ayah) {
+    var cleaned = clean(text);
+    if (ayah !== 1 || surah === 1 || surah === 9) return cleaned;
+    return cleaned.replace(openingBasmala, '');
+  }
+
   /* One downloaded surah, in the shape the reader wants:
      { n, savedAt, ayahs: [{ n, text, tafsir, audio }] } */
   function normalize(json, n) {
@@ -238,13 +254,13 @@
 
       ayahs.push({
         n: number,
-        text: clean(ayah.text),
+        text: readerText(ayah.text, n, number),
         tafsir: clean(tafsirText),
         audio: audioLink
       });
     }
 
-    return { n: n, savedAt: Date.now(), ayahs: ayahs };
+    return { n: n, savedAt: Date.now(), readerTextVersion: 1, ayahs: ayahs };
   }
 
   /* Drop the oldest saved surahs and tafsirs when the browser has no room. */
@@ -279,6 +295,12 @@
   function loadSurah(n) {
     var cached = store.get(cacheKey(n), null);
     if (cached && cached.ayahs && cached.ayahs.length) {
+      if (cached.readerTextVersion !== 1) {
+        var first = cached.ayahs[0];
+        first.text = readerText(first.text, n, first.n);
+        cached.readerTextVersion = 1;
+        store.set(cacheKey(n), cached);
+      }
       return Promise.resolve({ surah: cached, fromCache: true });
     }
 
@@ -503,6 +525,10 @@
 
   function showList() {
     state.view = 'list';
+    readerLoad++;
+    state.loading = false;
+    clearTimeout(scrollTimer);
+    if (ayahObserver) ayahObserver.disconnect();
     stopAudio();
     if (el.listView) el.listView.hidden = false;
     if (el.readerView) el.readerView.hidden = true;
@@ -529,12 +555,20 @@
     var info = surahInfo(n);
     if (!info) return;
 
+    var load = ++readerLoad;
+    clearTimeout(scrollTimer);
+    if (ayahObserver) ayahObserver.disconnect();
+    renderedCount = 0;
+    stopAudio();
+    state.surah = null;
     showReader();
     setStatus('');
     if (el.title) el.title.textContent = info.full;
     if (el.meta) el.meta.textContent = info.type + ' · ' + info.ayahs + ' آية · السورة ' + info.n;
     if (el.body) el.body.innerHTML = '';
     if (el.basmala) el.basmala.hidden = !info.b;   // every surah except 1 and 9
+    if (el.tail) el.tail.hidden = true;
+    if (el.more) el.more.hidden = true;
     if (el.foot) el.foot.hidden = true;
     if (el.retry) el.retry.hidden = true;
 
@@ -543,15 +577,17 @@
     state.loading = true;
 
     loadSurah(n).then(function (result) {
+      if (load !== readerLoad) return;
       state.loading = false;
       state.surah = result.surah;
       setStatus('');
-      renderAyahs(result.surah);
+      appendAyahs(CHUNK_SIZE);
       saveBookmark(n, ayah || 1);
       if (App.wird) App.wird.markQuran();
       if (el.compare) el.compare.setAttribute('data-surah', String(n));
       if (ayah && ayah > 1) scrollToAyah(ayah, true);
     }).catch(function () {
+      if (load !== readerLoad) return;
       state.loading = false;
       state.surah = null;
       if (el.body) el.body.innerHTML = '';
@@ -566,13 +602,18 @@
 
   /* One block per ayah: the number, the small controls, the Uthmani text,
      then the tafsir underneath. Tapping the block opens the tafsir. */
-  function renderAyahs(surah) {
-    if (!el.body) return;
+  function appendAyahs(through) {
+    var surah = state.surah;
+    if (!el.body || !surah) return;
+    var limit = Math.min(through, surah.ayahs.length);
+    if (limit <= renderedCount) return;
     var html = '';
-    for (var i = 0; i < surah.ayahs.length; i++) {
+    for (var i = renderedCount; i < limit; i++) {
       var a = surah.ayahs[i];
       var times = state.repeats[i] || 1;
-      html += '<article class="ayah" id="ayah-' + a.n + '" data-i="' + i + '" data-n="' + a.n + '">' +
+      var marked = markAt(surah.n, a.n) > -1;
+      var playing = state.playing === i;
+      html += '<article class="ayah' + (marked ? ' is-marked' : '') + (playing ? ' is-playing' : '') + '" id="ayah-' + a.n + '" data-i="' + i + '" data-n="' + a.n + '">' +
                 '<div class="ayah-head">' +
                   '<span class="ayah-num">' + a.n + '</span>' +
                   '<div class="ayah-actions">' +
@@ -581,14 +622,14 @@
                       '×' + times +
                     '</button>' +
                     '<button class="ayah-btn ayah-mark" type="button" data-mark="' + i + '" ' +
-                      'aria-label="حفظ علامة عند هذه الآية" aria-pressed="false">' +
+                      'aria-label="حفظ علامة عند هذه الآية" aria-pressed="' + marked + '">' +
                       '<svg viewBox="0 0 24 24" aria-hidden="true">' +
                         '<path d="M7 4h10v16l-5-3.6L7 20z" fill="none" stroke="currentColor" ' +
                         'stroke-width="1.7" stroke-linejoin="round"/>' +
                       '</svg>' +
                     '</button>' +
                     '<button class="ayah-play" type="button" data-play="' + i + '" ' +
-                      'aria-label="تشغيل الآية ' + a.n + '">' +
+                      'aria-label="تشغيل الآية ' + a.n + '" aria-pressed="' + playing + '">' +
                       '<svg viewBox="0 0 24 24" aria-hidden="true">' +
                         '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>' +
                       '</svg>' +
@@ -599,8 +640,20 @@
                 (a.tafsir ? '<p class="ayah-tafsir">' + a.tafsir + '</p>' : '') +
               '</article>';
     }
-    el.body.innerHTML = html;
-    paintMarkButtons();
+    el.body.insertAdjacentHTML('beforeend', html);
+    renderedCount = limit;
+
+    var more = renderedCount < surah.ayahs.length;
+    if (ayahObserver) {
+      ayahObserver.disconnect();
+      ayahObserver.takeRecords();
+    }
+    if (el.tail) {
+      el.tail.hidden = !more || !ayahObserver;
+      if (!el.tail.hidden) ayahObserver.observe(el.tail);
+    }
+    if (el.more) el.more.hidden = !more || !!ayahObserver;
+    if (more) return;
 
     // A quiet "next surah" button at the end of the surah.
     if (el.foot) {
@@ -617,7 +670,14 @@
 
   function scrollToAyah(ayahNumber, flash) {
     var node = document.getElementById('ayah-' + ayahNumber);
-    if (!node) return;
+    if (!node && state.surah) {
+      // Page/juz and bookmark jumps can land past the loaded scroll chunks.
+      var index = state.surah.ayahs.findIndex(function (ayah) { return ayah.n === ayahNumber; });
+      if (index < 0) return;
+      appendAyahs(Math.ceil((index + 1) / CHUNK_SIZE) * CHUNK_SIZE);
+      node = document.getElementById('ayah-' + ayahNumber);
+    }
+    if (!node || !node.getClientRects().length) return;
     var top = node.getBoundingClientRect().top + window.pageYOffset - 70;
     window.scrollTo(0, top > 0 ? top : 0);
     if (flash) {
@@ -860,7 +920,10 @@
     }
     if (el.tafsirRepeat) el.tafsirRepeat.innerHTML = repeatButtonText(repeatOf(index));
 
+    el.tafsirHint.hidden = true;
     openSheet(el.tafsirSheet);
+    el.tafsirCard.scrollTop = 0;
+    updateTafsirHint();
   }
 
   /* Fill the sheet with one tafsir: from the saved surah when it is
@@ -882,36 +945,52 @@
 
     if (edition === 'ar.muyassar') {
       el.tafsirBody.textContent = ayah.tafsir || 'لا يوجد تفسير محفوظ لهذه الآية.';
+      updateTafsirHint();
       return;
     }
 
     el.tafsirBody.textContent = 'جارٍ تحميل التفسير…';
-    loadTafsir(state.surah.n, edition).then(function (map) {
+    var surah = state.surah;
+    loadTafsir(surah.n, edition).then(function (map) {
       // The reader may have moved on while this was loading.
-      if (state.tafsir.edition !== edition) return;
+      if (state.tafsir.edition !== edition || state.tafsir.index !== index || state.surah !== surah) return;
       el.tafsirBody.textContent = map[ayah.n] || 'لا يوجد نص لهذا التفسير عند هذه الآية.';
+      updateTafsirHint();
     }).catch(function () {
-      if (state.tafsir.edition !== edition) return;
+      if (state.tafsir.edition !== edition || state.tafsir.index !== index || state.surah !== surah) return;
       el.tafsirBody.textContent = 'تعذّر تحميل هذا التفسير. تأكد من اتصال الإنترنت ثم حاول مرة أخرى.';
+      updateTafsirHint();
     });
+  }
+
+  function updateTafsirHint() {
+    if (el.tafsirSheet.hidden) return;
+    var card = el.tafsirCard;
+    var hint = el.tafsirHint;
+    // Leave its height in the scroll layout until the sheet is reopened, so
+    // hiding the cue never shifts the last line while the reader is there.
+    if (hint.hidden && card.scrollHeight > card.clientHeight + 2) hint.hidden = false;
+    hint.classList.toggle('is-at-end', card.scrollHeight - card.clientHeight - card.scrollTop <= 2);
   }
 
   /* ------------------------------------------------------------ scroll --- */
 
   /* While reading, the ayah nearest the top of the screen is the bookmark. */
   function onScroll() {
-    if (state.view !== 'reader' || !state.surah) return;
+    if (state.view !== 'reader' || !state.surah || !$('panel-quran').classList.contains('is-active')) return;
     if (scrollTimer) clearTimeout(scrollTimer);
     scrollTimer = setTimeout(function () {
-      var blocks = el.body ? el.body.querySelectorAll('.ayah') : [];
-      var best = null;
-      for (var i = 0; i < blocks.length; i++) {
-        var rect = blocks[i].getBoundingClientRect();
-        if (rect.bottom > 80) { best = blocks[i]; break; }
+      if (state.view !== 'reader' || !state.surah || !$('panel-quran').classList.contains('is-active')) return;
+      var blocks = el.body.children;
+      // The cards are in document order. Find the top one without measuring every ayah.
+      var lo = 0, hi = blocks.length;
+      while (lo < hi) {
+        var mid = (lo + hi) >>> 1;
+        if (blocks[mid].getBoundingClientRect().bottom > 80) hi = mid;
+        else lo = mid + 1;
       }
-      if (!best) return;
-      var n = parseInt(best.getAttribute('data-n'), 10);
-      if (n) saveBookmark(state.surah.n, n);
+      var best = blocks[lo] || blocks[blocks.length - 1];
+      if (best) saveBookmark(state.surah.n, Number(best.dataset.n));
     }, 500);
   }
 
@@ -924,7 +1003,7 @@
   }
 
   function closeSheet(sheet) {
-    if (!sheet) return;
+    if (!sheet || sheet.hidden) return;
     sheet.hidden = true;
     document.body.style.overflow = '';
   }
@@ -964,6 +1043,8 @@
     el.status       = $('reader-status');
     el.basmala      = $('reader-basmala');
     el.body         = $('reader-body');
+    el.tail         = $('reader-tail');
+    el.more         = $('reader-more');
     el.foot         = $('reader-foot');
     el.retry        = $('reader-retry');
     el.player       = $('reader-player');
@@ -979,6 +1060,8 @@
     el.pageInput    = $('page-input');
     el.pageErr      = $('page-err');
     el.tafsirSheet  = $('tafsir-sheet');
+    el.tafsirCard   = el.tafsirSheet.querySelector('.sheet-card');
+    el.tafsirHint   = $('tafsir-scroll-hint');
     el.tafsirSeg    = $('tafsir-seg');
     el.tafsirTitle  = $('tafsir-title');
     el.tafsirSub    = $('tafsir-sub');
@@ -1279,7 +1362,7 @@
     }
 
     // Closing the sheets: the backdrop and the X button.
-    var sheets = document.querySelectorAll('.sheet');
+    var sheets = [el.juzSheet, el.pageSheet, el.tafsirSheet, el.marksSheet, el.reciterSheet];
     for (var i = 0; i < sheets.length; i++) {
       (function (sheet) {
         var closers = sheet.querySelectorAll('[data-close]');
@@ -1301,6 +1384,15 @@
     });
 
     window.addEventListener('scroll', onScroll, { passive: true });
+    el.tafsirCard.addEventListener('scroll', updateTafsirHint, { passive: true });
+    window.addEventListener('resize', updateTafsirHint);
+    if ('IntersectionObserver' in window) {
+      ayahObserver = new IntersectionObserver(function (entries) {
+        if (state.view !== 'reader' || el.tail.hidden || !$('panel-quran').classList.contains('is-active')) return;
+        if (entries.some(function (entry) { return entry.isIntersecting; })) appendAyahs(renderedCount + CHUNK_SIZE);
+      }, { rootMargin: '0px 0px 640px 0px' });
+    }
+    el.more.addEventListener('click', function () { appendAyahs(renderedCount + CHUNK_SIZE); });
   }
 
   App.quran = {

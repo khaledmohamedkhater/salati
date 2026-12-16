@@ -23,6 +23,7 @@
   var toastTimer = null;
 
   var stars = { total: 0, log: [] };
+  var teacherLoad = 0;
   var teacher = { surah: null, ayahs: [], playing: -1 };
 
   function $(id) { return document.getElementById(id); }
@@ -156,22 +157,34 @@
     var info = surahInfo(n);
     if (!info || !el.teacherPlayer) return;
 
+    var load = ++teacherLoad;
+    stopAyah();
+    teacher.surah = null;
+    teacher.ayahs = [];
+    el.teacherBasmala.hidden = true;
+    el.teacherFinish.disabled = true;
+    el.teacherFinish.textContent = 'أتممت السورة ★';
     el.teacherPlayer.hidden = false;
     if (el.teacherTitle) el.teacherTitle.textContent = 'جارٍ تحميل ' + info.name + '…';
     if (el.teacherBody) el.teacherBody.innerHTML = '';
 
     App.quran.load(n).then(function (surah) {
+      if (load !== teacherLoad) return;
       teacher.surah = n;
       teacher.ayahs = surah.ayahs;
       if (el.teacherTitle) el.teacherTitle.textContent = info.name + ' · ' + surah.ayahs.length + ' آية';
+      el.teacherBasmala.hidden = !info.b;
+      el.teacherFinish.disabled = false;
       paintTeacherAyahs();
       playAyah(0);
     }).catch(function () {
+      if (load !== teacherLoad) return;
       if (el.teacherTitle) el.teacherTitle.textContent = 'تعذّر تحميل السورة. تأكد من الإنترنت.';
     });
   }
 
   function closeTeacher() {
+    teacherLoad++;
     stopAyah();
     teacher.surah = null;
     teacher.ayahs = [];
@@ -202,6 +215,7 @@
       el.teacherPlayer = $('teacher-player');
       el.teacherTitle  = $('teacher-title');
       el.teacherBody   = $('teacher-body');
+      el.teacherBasmala = $('teacher-basmala');
       el.teacherClose  = $('teacher-close');
       el.teacherFinish = $('teacher-finish');
 
@@ -236,7 +250,8 @@
 
       if (el.teacherFinish) {
         el.teacherFinish.addEventListener('click', function () {
-          if (!teacher.surah) return;
+          if (!teacher.surah || el.teacherFinish.disabled) return;
+          el.teacherFinish.disabled = true;
           App.stars.add(1, 'سورة');
           el.teacherFinish.textContent = 'أحسنت! ★';
         });

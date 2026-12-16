@@ -24,18 +24,17 @@
 
   /* The Hijri month on screen: an offset in months from the current one. */
   var monthOffset = 0;
-  var hijriMap = null;     // { 'y-m-d': {y,m,d}, ... } built from the device
+  var hijriFormatter = null;
+  var DAY = 86400000;
 
   function $(id) { return document.getElementById(id); }
 
   /* ------------------------------------------------------- parental lock --- */
 
   function newQuestion() {
-    var a = 3 + Math.floor(Math.random() * 7);      // 3..9
-    var b = 2 + Math.floor(Math.random() * 8);      // 2..9
-    var plus = Math.random() < 0.5;
-    lockAnswer = plus ? a + b : a * b;
-    if (el.question) el.question.textContent = a + (plus ? ' + ' : ' × ') + b + ' = ؟';
+    var challenge = App.modes.challenge();
+    lockAnswer = challenge.answer;
+    if (el.question) el.question.textContent = challenge.question;
     if (el.answer) el.answer.value = '';
     if (el.error) el.error.hidden = true;
   }
@@ -51,13 +50,12 @@
   }
 
   function submitLock() {
-    var value = parseInt((el.answer && el.answer.value || '').trim(), 10);
-    if (isNaN(value) || value !== lockAnswer) {
+    if (!App.modes.matchesAnswer(el.answer ? el.answer.value : '', lockAnswer)) {
       if (el.error) {
         el.error.textContent = 'الجواب غير صحيح. حاول مرة أخرى.';
         el.error.hidden = false;
       }
-      newQuestion();
+      if (el.answer) el.answer.select();
       return;
     }
     unlocked = true;
@@ -69,10 +67,13 @@
 
   function hijriOf(date) {
     try {
-      var fmt = new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura', {
-        day: 'numeric', month: 'numeric', year: 'numeric'
-      });
-      var parts = fmt.formatToParts(date);
+      if (!hijriFormatter) {
+        hijriFormatter = new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura', {
+          timeZone: 'UTC', day: 'numeric', month: 'numeric', year: 'numeric'
+        });
+      }
+      if (hijriFormatter.resolvedOptions().calendar !== 'islamic-umalqura') return null;
+      var parts = hijriFormatter.formatToParts(date);
       var out = {};
       for (var i = 0; i < parts.length; i++) {
         if (parts[i].type === 'day' || parts[i].type === 'month' || parts[i].type === 'year') {
@@ -85,65 +86,57 @@
     }
   }
 
-  /* 400 days around today is enough for a year of navigation and keeps the
-     conversion to one cheap pass. */
-  function buildMap() {
-    if (hijriMap) return hijriMap;
-    var map = {};
-    var now = new Date();
-    var base = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    for (var i = -200; i <= 200; i++) {
-      var d = new Date(base + i * 86400000);
-      var h = hijriOf(d);
-      if (!h || !h.day || !h.month || !h.year) continue;
-      map[h.year + '-' + h.month + '-' + h.day] = {
-        y: h.year, m: h.month, d: h.day,
-        g: { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() },
-        weekday: d.getUTCDay()
-      };
+  function monthStart(today, todayH) {
+    var first = today - (todayH.day - 1) * DAY;
+    for (var offset = 0; offset < Math.abs(monthOffset); offset++) {
+      if (monthOffset < 0) {
+        // The Gregorian day before a month starts is day 29 or 30 of the previous month.
+        var last = hijriOf(new Date(first - DAY));
+        first -= last.day * DAY;
+      } else {
+        // The day 29 days after day 1 is either day 30 or the next month’s day 1.
+        first += 29 * DAY;
+        if (hijriOf(new Date(first)).day !== 1) first += DAY;
+      }
     }
-    hijriMap = map;
-    return map;
+    return first;
   }
 
   function paintHijri() {
     if (!el.hijriGrid) return;
-    var map = buildMap();
-
     var now = new Date();
-    var todayH = hijriOf(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
+    var today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    var todayH = hijriOf(new Date(today));
     if (!todayH) {
       if (el.hijriMonth) el.hijriMonth.textContent = 'تقويم الجهاز لا يدعم التقويم الهجري.';
       return;
     }
 
-    // Walk the month offset forward or back.
-    var total = (todayH.year * 12 + (todayH.month - 1)) + monthOffset;
-    var year = Math.floor(total / 12);
-    var month = (total % 12) + 1;
-    if (month < 1) { month += 12; year -= 1; }
-
-    if (el.hijriMonth) {
-      el.hijriMonth.textContent = cfg.HIJRI_MONTHS[month - 1] + ' ' + year + ' هـ';
-    }
+    // Anchor at the actual first day, then walk to the next month boundary.
+    var start = monthStart(today, todayH);
+    var first = new Date(start);
+    var month = hijriOf(first);
+    if (el.hijriMonth) el.hijriMonth.textContent = cfg.HIJRI_MONTHS[month.month - 1] + ' ' + month.year + ' هـ';
 
     var days = [];
-    for (var key in map) {
-      if (!Object.prototype.hasOwnProperty.call(map, key)) continue;
-      if (map[key].y === year && map[key].m === month) days.push(map[key]);
+    for (var offset = 0; offset < 30; offset++) {
+      var date = new Date(start + offset * DAY);
+      var h = hijriOf(date);
+      if (!h || h.month !== month.month) break;
+      days.push({ d: h.day, date: date, isToday: date.getTime() === today });
     }
-    days.sort(function (a, b) { return a.d - b.d; });
 
     var html = '';
     if (days.length) {
       // The first cell must sit under its weekday column.
-      for (var pad = 0; pad < days[0].weekday; pad++) {
-        html += '<span class="hijri-day is-empty"></span>';
+      for (var pad = 0; pad < (first.getUTCDay() + 1) % 7; pad++) {
+        html += '<span class="hijri-day is-empty" aria-hidden="true"></span>';
       }
       for (var i = 0; i < days.length; i++) {
-        var isToday = days[i].y === todayH.year && days[i].m === todayH.month && days[i].d === todayH.day;
-        html += '<span class="hijri-day' + (isToday ? ' is-today' : '') + '"' +
-                ' title="' + days[i].g.d + '/' + days[i].g.m + '/' + days[i].g.y + '">' +
+        var cell = days[i];
+        var d = cell.date;
+        html += '<span class="hijri-day' + (cell.isToday ? ' is-today' : '') + '"' +
+                ' title="' + d.getUTCDate() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCFullYear() + '">' +
                 days[i].d + '</span>';
       }
     } else {
@@ -154,53 +147,101 @@
 
   /* ---------------------------------------------------- zakat calculator --- */
 
+  // Keep decimal input as integer units and a scale. Do not round individual
+  // assets or the threshold before comparing them and calculating 2.5%.
+  var zero = { units: 0n, places: 0 };
+
   function num(value) {
-    var n = parseFloat(String(value || '').replace(',', '.'));
-    return isNaN(n) || n < 0 ? 0 : n;
+    var text = App.modes.asciiDigits(String(value).trim());
+    if (!text) return zero;
+    if (text.length > 100) return null;
+    // Thousands may use , or ٬; decimals may use . or ٫, or an unambiguous comma.
+    var parts = /^(?:[0-9]+|[0-9]{1,3}(?:[,٬][0-9]{3})+)(?:[.٫][0-9]+)?$/.test(text)
+      ? text.replace(/[,٬]/g, '').split(/[.٫]/)
+      : /^(?:[0-9]*[.٫,][0-9]+)$/.test(text) ? text.split(/[.٫,]/) : null;
+    if (!parts) return null;
+    var fraction = parts[1] || '';
+    return { units: BigInt(parts[0] + fraction), places: fraction.length };
+  }
+
+  function align(n, places) { return n.units * 10n ** BigInt(places - n.places); }
+  function plus(a, b) {
+    var places = Math.max(a.places, b.places);
+    return { units: align(a, places) + align(b, places), places: places };
+  }
+  function times(a, b) { return { units: a.units * b.units, places: a.places + b.places }; }
+  function hasNisab(total, nisab) {
+    var places = Math.max(total.places, nisab.places);
+    return align(total, places) >= align(nisab, places);
   }
 
   function money(n) {
-    // Two decimals at most, with thousands separators.
-    return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    var cents;
+    if (n.places <= 2) {
+      cents = align(n, 2);
+    } else {
+      var divisor = 10n ** BigInt(n.places - 2);
+      cents = (n.units + divisor / 2n) / divisor;  // exact round half up
+    }
+    return (cents / 100n).toLocaleString('en-US') + '.' + String(cents % 100n).padStart(2, '0');
+  }
+
+  function amount(n) {
+    var digits = String(n.units).padStart(n.places + 1, '0');
+    return n.places ? digits.slice(0, -n.places) + '.' + digits.slice(-n.places) : digits;
   }
 
   function computeZakat() {
-    var cash   = num(el.cash && el.cash.value);
-    var gold   = num(el.gold && el.gold.value);
-    var silver = num(el.silver && el.silver.value);
-    var goldPrice   = num(el.goldPrice && el.goldPrice.value);
-    var silverPrice = num(el.silverPrice && el.silverPrice.value);
-    var goldNisabG  = num(el.goldNisab && el.goldNisab.value) || cfg.ZAKAT.goldNisabGrams;
-    var silverNisabG = num(el.silverNisab && el.silverNisab.value) || cfg.ZAKAT.silverNisabGrams;
+    var fields = [el.cash, el.gold, el.silver, el.goldPrice, el.silverPrice, el.goldNisab, el.silverNisab];
+    var invalid = [];
+    var numbers = fields.map(function (field) {
+      var n = num(field ? field.value : '');
+      if (field) {
+        if (n) field.removeAttribute('aria-invalid');
+        else {
+          field.setAttribute('aria-invalid', 'true');
+          invalid.push(field.parentNode.querySelector('span').textContent);
+        }
+      }
+      return n;
+    });
     var useSilver = el.useSilver ? el.useSilver.checked : true;
+    var metal = useSilver ? 'الفضة' : 'الذهب';
+    var weight = numbers[useSilver ? 6 : 5];
+    if (weight && weight.units === 0n) {
+      weight = num(useSilver ? cfg.ZAKAT.silverNisabGrams : cfg.ZAKAT.goldNisabGrams);
+    }
+    if (el.basis) el.basis.textContent = 'نصاب ' + metal + (weight ? ' (' + amount(weight) + ' جم)' : '');
+    if (el.errorZakat) {
+      el.errorZakat.hidden = !invalid.length;
+      el.errorZakat.textContent = invalid.length ? 'اكتب رقمًا غير سالب في: ' + invalid.join('، ') + '.' : '';
+    }
+    if (invalid.length) {
+      el.total.textContent = el.nisab.textContent = el.due.textContent = '—';
+      el.note.textContent = '';
+      return;
+    }
 
-    var goldValue = gold * goldPrice;
-    var silverValue = silver * silverPrice;
-    var total = cash + goldValue + silverValue;
-
-    var goldNisab = goldNisabG * goldPrice;
-    var silverNisab = silverNisabG * silverPrice;
-    var nisab = useSilver ? silverNisab : goldNisab;
+    var cash = numbers[0], gold = numbers[1], silver = numbers[2];
+    var goldPrice = numbers[3], silverPrice = numbers[4];
+    var total = plus(cash, plus(times(gold, goldPrice), times(silver, silverPrice)));
+    var nisab = times(weight, useSilver ? silverPrice : goldPrice);
+    var rate = num(cfg.ZAKAT.rate);
 
     var notes = [];
-    if (gold > 0 && goldPrice === 0) notes.push('اكتب سعر جرام الذهب لتحسب قيمة الذهب.');
-    if (silver > 0 && silverPrice === 0) notes.push('اكتب سعر جرام الفضة لتحسب قيمة الفضة.');
-    if (nisab === 0) notes.push('اكتب سعر الجرام لتحديد النصاب.');
+    if (gold.units > 0n && goldPrice.units === 0n) notes.push('اكتب سعر جرام الذهب لتحسب قيمة الذهب.');
+    if (silver.units > 0n && silverPrice.units === 0n) notes.push('اكتب سعر جرام الفضة لتحسب قيمة الفضة.');
+    var missingAssetPrice = notes.length > 0;
+    if (nisab.units === 0n) notes.push('اكتب سعر جرام ' + metal + ' لتحديد النصاب.');
 
-    var due = (nisab > 0 && total >= nisab) ? total * cfg.ZAKAT.rate : 0;
+    var canCalculate = !missingAssetPrice && nisab.units > 0n;
+    var due = canCalculate && hasNisab(total, nisab) ? times(total, rate) : zero;
+    if (canCalculate && due.units === 0n) notes.push('المال أقل من النصاب، فلا زكاة فيه.');
 
-    if (el.total) el.total.textContent = money(total);
-    if (el.nisab) el.nisab.textContent = nisab > 0 ? money(nisab) : '—';
-    if (el.due) {
-      el.due.textContent = due > 0 ? money(due) : 'لا زكاة';
-    }
-    if (el.note) {
-      if (due === 0 && nisab > 0 && total < nisab) {
-        notes.unshift('المال أقل من النصاب، فلا زكاة فيه.');
-      }
-      notes.push('النصاب: ' + goldNisabG + ' جرام ذهب أو ' + silverNisabG + ' جرام فضة (قابلة للتعديل).');
-      el.note.textContent = notes.join(' ');
-    }
+    if (el.total) el.total.textContent = missingAssetPrice ? '—' : money(total);
+    if (el.nisab) el.nisab.textContent = nisab.units > 0n ? money(nisab) : '—';
+    if (el.due) el.due.textContent = !canCalculate ? '—' : due.units > 0n ? money(due) : 'لا زكاة';
+    if (el.note) el.note.textContent = notes.join(' ');
 
     store.set(cfg.KEYS.zakat, {
       cash: el.cash ? el.cash.value : '',
@@ -262,6 +303,8 @@
       el.nisab       = $('z-nisab');
       el.due         = $('z-due');
       el.note        = $('z-note');
+      el.basis       = $('z-basis');
+      el.errorZakat  = $('z-error');
       el.settingsLoc = $('settings-loc');
       el.settingsMethod = $('settings-method');
 
@@ -323,9 +366,14 @@
       computeZakat();
     },
 
-    /* Used by the test script. */
+    onHide: function () {
+      if (App.modes.isKids()) {
+        unlocked = false;
+        if (el.body) el.body.hidden = true;
+      }
+    },
+
     isUnlocked: function () { return unlocked || !App.modes.isKids(); },
-    answer: function () { return lockAnswer; },
     compute: computeZakat
   };
 })();
