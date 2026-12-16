@@ -149,21 +149,7 @@
     if (el.nextAt) el.nextAt.textContent = App.time.clockText(m.next.clock);
 
     // --- The list ---
-    var now = Date.now();
-    var html = '';
-    for (var i = 0; i < m.rows.length; i++) {
-      var row = m.rows[i];
-      var isNext = !m.nextIsTomorrow && row.key === m.next.key;
-      var isPast = row.ts <= now && !isNext;
-      html += '<li class="prayer-row' + (isNext ? ' is-next' : '') + (isPast ? ' is-past' : '') + '">' +
-                icon(row.key) +
-                '<span class="prayer-name">' + row.ar +
-                  (isNext ? '<span class="badge-next">القادمة</span>' : '') +
-                '</span>' +
-                '<span class="prayer-time">' + App.time.clockText(row.clock) + '</span>' +
-              '</li>';
-    }
-    if (el.list) el.list.innerHTML = html;
+    renderRows(m);
 
     // --- Small honest note under the list ---
     if (el.sourceNote) {
@@ -175,6 +161,37 @@
     }
 
     updateClock();
+  }
+
+  /* The prayer list. Every prayer also has a «صليت» button, which is what
+     feeds the daily wird bar on the home screen. Sunrise is not a prayer, so
+     it gets no button. */
+  function renderRows(m) {
+    if (!el.list) return;
+    var now = Date.now();
+    var html = '';
+    for (var i = 0; i < m.rows.length; i++) {
+      var row = m.rows[i];
+      var isNext = !m.nextIsTomorrow && row.key === m.next.key;
+      var isPast = row.ts <= now && !isNext;
+      var prayed = App.wird && App.wird.isPrayerDone(row.key);
+      var canMark = row.key !== 'Sunrise';
+
+      html += '<li class="prayer-row' + (isNext ? ' is-next' : '') +
+                (isPast ? ' is-past' : '') + (prayed ? ' is-prayed' : '') + '">' +
+                icon(row.key) +
+                '<span class="prayer-name">' + row.ar +
+                  (isNext ? '<span class="badge-next">القادمة</span>' : '') +
+                '</span>' +
+                '<span class="prayer-time">' + App.time.clockText(row.clock) + '</span>' +
+                (canMark
+                  ? '<button class="prayer-check' + (prayed ? ' is-done' : '') + '" type="button" ' +
+                    'data-prayer="' + row.key + '" aria-pressed="' + (prayed ? 'true' : 'false') + '" ' +
+                    'aria-label="تسجيل صلاة ' + row.ar + '">' + (prayed ? 'صليت ✓' : 'صليت') + '</button>'
+                  : '') +
+              '</li>';
+    }
+    el.list.innerHTML = html;
   }
 
   /* Runs once a second: only the countdown, the bar and the sentence change. */
@@ -205,6 +222,20 @@
       cacheDom();
       if (timer) clearInterval(timer);
       timer = setInterval(updateClock, 1000);
+
+      // Tapping «صليت» marks the prayer in the daily wird.
+      if (el.list) {
+        el.list.addEventListener('click', function (event) {
+          var button = event.target.closest ? event.target.closest('[data-prayer]') : null;
+          if (!button) return;
+          App.wird.togglePrayer(button.getAttribute('data-prayer'));
+        });
+      }
+
+      // When the wird changes from anywhere, the ticks follow.
+      App.wird.onChange(function () {
+        if (model) renderRows(model);
+      });
     },
 
     /* Load the day and draw it. Safe to call at any time. */
