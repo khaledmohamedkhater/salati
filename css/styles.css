@@ -2879,3 +2879,180 @@ html:not(.night) body[data-mode="kids"] .hifz-voice-summary {
     padding-inline: 5px;
   }
 }
+
+/* ==========================================================================
+   التجويد — the colour-coded tajweed text (js/tajweed.js)
+
+   Every colour below is a rule the source actually marks. The dark themes
+   (the default green and the black night mode) share one palette: the lowest
+   contrast against either background is 7.5:1, well over the 4.5:1 the
+   guidelines ask for. The kids mode paints the page cream, so it gets its own
+   darker palette: the lowest there is 4.9:1.
+   ========================================================================== */
+
+:root {
+  --tj-madda-normal:        #6fe3ff;
+  --tj-madda-permissible:   #3fb2f0;
+  --tj-madda-obligatory:    #8f9dff;
+  --tj-madda-necessary:     #c58cff;
+  --tj-ghunnah:             #7ff0a8;
+  --tj-idgham-ghunnah:      #35d68a;
+  --tj-idgham-wo-ghunnah:   #2fd3c8;
+  --tj-idgham-shafawi:      #b6e35a;
+  --tj-idgham-mutajanisayn: #7ad9e8;
+  --tj-idgham-mutaqaribayn: #d59bff;
+  --tj-ikhafa:              #ffcc66;
+  --tj-ikhafa-shafawi:      #ffa259;
+  --tj-iqlab:               #ff9ec4;
+  --tj-qalaqah:             #ff8a7a;
+  --tj-ham-wasl:            #b9c7d4;
+  --tj-laam-shamsiyah:      #e8cf8a;
+  --tj-slnt:                #9aa6b2;
+}
+
+/* Kids mode is the only light screen in the app. */
+body[data-mode="kids"] {
+  --tj-madda-normal:        #0a6f96;
+  --tj-madda-permissible:   #0b5fb8;
+  --tj-madda-obligatory:    #4a3fc0;
+  --tj-madda-necessary:     #6d2fb0;
+  --tj-ghunnah:             #0d7a3a;
+  --tj-idgham-ghunnah:      #0f7a4a;
+  --tj-idgham-wo-ghunnah:   #0b6b6b;
+  --tj-idgham-shafawi:      #55770a;
+  --tj-idgham-mutajanisayn: #0a6e78;
+  --tj-idgham-mutaqaribayn: #6b2fa8;
+  --tj-ikhafa:              #96620a;
+  --tj-ikhafa-shafawi:      #a04a00;
+  --tj-iqlab:               #a8205a;
+  --tj-qalaqah:             #b3261e;
+  --tj-ham-wasl:            #55636b;
+  --tj-laam-shamsiyah:      #7a5a12;
+  --tj-slnt:                #5c6a70;
+}
+
+.tj-madda_normal        { color: var(--tj-madda-normal); }
+.tj-madda_permissible   { color: var(--tj-madda-permissible); }
+.tj-madda_obligatory    { color: var(--tj-madda-obligatory); }
+.tj-madda_necessary     { color: var(--tj-madda-necessary); }
+.tj-ghunnah             { color: var(--tj-ghunnah); }
+.tj-idgham_ghunnah      { color: var(--tj-idgham-ghunnah); }
+.tj-idgham_wo_ghunnah   { color: var(--tj-idgham-wo-ghunnah); }
+.tj-idgham_shafawi      { color: var(--tj-idgham-shafawi); }
+.tj-idgham_mutajanisayn { color: var(--tj-idgham-mutajanisayn); }
+.tj-idgham_mutaqaribayn { color: var(--tj-idgham-mutaqaribayn); }
+.tj-ikhafa              { color: var(--tj-ikhafa); }
+.tj-ikhafa_shafawi      { color: var(--tj-ikhafa-shafawi); }
+.tj-iqlab               { color: var(--tj-iqlab); }
+.tj-qalaqah             { color: var(--tj-qalaqah); }
+.tj-ham_wasl            { color: var(--tj-ham-wasl); }
+.tj-laam_shamsiyah      { color: var(--tj-laam-shamsiyah); }
+.tj-slnt                { color: var(--tj-slnt); }
+
+/* Tapping a rule in the legend lights its places in the text for a moment. */
+.tj.is-flash {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1.5px currentColor;
+}
+body[data-mode="kids"] .tj.is-flash { background: rgba(0, 0, 0, 0.10); }
+
+/* --------------------------------------------- the toggle in reader tools */
+
+.tool-tj { flex: 0 0 auto; }
+.tj-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: conic-gradient(#6fe3ff, #7ff0a8, #ffcc66, #ff9ec4, #6fe3ff);
+}
+
+/* The note that appears when the tagged text could not be downloaded. */
+.tj-fallback {
+  margin: 0 0 12px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  border: 1px solid rgba(240, 160, 138, 0.3);
+  background: rgba(240, 160, 138, 0.09);
+  color: #ffd9cd;
+  font-size: 12.5px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+/* ------------------------------------------------------- the colour legend */
+
+.tj-legend {
+  margin: 16px 0 10px;
+  padding: 14px 13px 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.025);
+}
+body[data-mode="kids"] .tj-legend { background: rgba(0, 0, 0, 0.03); }
+
+.tj-legend h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.tj-legend-note {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--gold);
+}
+.tj-legend-src {
+  margin: 0 0 4px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.tj-group-title {
+  display: block;
+  margin: 12px 0 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+.tj-legend-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.tj-legend-row:active { background: rgba(255, 255, 255, 0.06); }
+body[data-mode="kids"] .tj-legend-row:active { background: rgba(0, 0, 0, 0.05); }
+
+/* The swatch takes the rule's own colour, so the legend can never drift
+   away from the text it explains. */
+.tj-swatch {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  margin-top: 4px;
+  border-radius: 4px;
+  background: currentColor;
+}
+.tj-legend-text { display: block; }
+.tj-legend-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.tj-legend-desc {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
