@@ -905,7 +905,7 @@ body {
 .ayah-text {
   margin: 0;
   font-family: var(--font-quran);
-  font-size: 23px;
+  font-size: var(--ayah-size, 23px);
   line-height: 2.05;
   text-align: right;
   word-spacing: 1px;
@@ -987,11 +987,18 @@ body {
 .player-play svg { width: 17px; height: 17px; }
 .player-play:active { transform: scale(0.95); }
 
-/* The repeat button stays lit while it is on. */
-#player-repeat.is-on {
+.player-repeat {
+  flex: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
   color: var(--gold);
   background: var(--gold-soft);
+  border: 1px solid rgba(227, 189, 106, 0.3);
   border-radius: 9px;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
 }
 
 /* --------------------------------------------------- juz / page pickers */
@@ -1254,6 +1261,214 @@ body {
 }
 .ramadan-card .tiny { margin-top: 10px; }
 
+/* ------------------------------------------- reader tools: font, night, marks */
+
+.reader-tools {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 14px;
+}
+
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 36px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.tool-btn:active { transform: scale(0.97); }
+.tool-btn svg { width: 16px; height: 16px; }
+.tool-btn:disabled { opacity: 0.35; cursor: default; }
+.tool-btn[aria-pressed="true"] {
+  border-color: rgba(227, 189, 106, 0.55);
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+.tool-ar { font-size: 15px; font-weight: 700; }
+.tool-ar.small { font-size: 12px; }
+.tool-wide { flex: 1; }
+
+/* --------------------------------------------------- the ayah's own buttons */
+
+.ayah-actions { display: flex; align-items: center; gap: 6px; }
+
+.ayah-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  min-width: 34px;
+  padding: 0 7px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.ayah-btn svg { width: 15px; height: 15px; }
+.ayah-btn:active { transform: scale(0.95); }
+
+.ayah.is-marked .ayah-mark {
+  border-color: rgba(227, 189, 106, 0.6);
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+.ayah.is-marked .ayah-mark path { fill: currentColor; }
+
+/* Tapping an ayah opens its tafsir, so the block says it is tappable. */
+.ayah-text { cursor: pointer; }
+
+/* ------------------------------------------------------------ tafsir sheet */
+
+.seg {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 14px;
+  padding: 4px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.seg-btn {
+  flex: 1;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.seg-btn.is-active {
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.tafsir-ayah {
+  margin: 0 0 12px;
+  padding: 12px 13px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  font-family: var(--font-quran);
+  font-size: 20px;
+  line-height: 1.95;
+}
+
+.tafsir-body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 2;
+}
+
+.tafsir-note {
+  margin: 12px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.tafsir-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 7px;
+  margin-top: 16px;
+}
+.tafsir-actions .btn { font-size: 12.5px; padding: 11px 6px; }
+
+/* --------------------------------------------------------- the marks list */
+
+.mark-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.mark-row:last-child { border-bottom: 0; }
+
+.mark-go {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 13px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+.mark-name { font-size: 15px; font-weight: 600; }
+.mark-meta { font-size: 11.5px; color: var(--muted); }
+
+.mark-del {
+  flex: none;
+  align-self: center;
+  padding: 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.mark-del svg { width: 16px; height: 16px; display: block; }
+
+.marks-empty {
+  padding: 22px 6px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+/* ------------------------------------------------------------ night mode */
+
+/* A quieter, darker version of the same screen, for reading in bed.
+   It only changes the colours in :root, everything else follows. */
+html.night {
+  --bg:        #000000;
+  --bg-2:      #050505;
+  --card:      #0b0b0b;
+  --card-2:    #121212;
+  --line:      rgba(198, 214, 208, 0.10);
+  --text:      #c4cfca;
+  --muted:     #78877f;
+  --gold:      #a9853f;
+  --gold-soft: rgba(169, 133, 63, 0.13);
+  --green:     #5f9a7c;
+  --shadow:    none;
+}
+
+html.night body {
+  background: #000;
+}
+
+html.night .tabbar { background: rgba(0, 0, 0, 0.92); }
+html.night .reader-head { background: rgba(0, 0, 0, 0.94); }
+html.night .player { background: rgba(10, 10, 10, 0.97); }
+html.night .sheet-card { background: #0a0a0a; }
+html.night .sheet-backdrop { background: rgba(0, 0, 0, 0.72); }
+html.night .next-card { background: linear-gradient(160deg, #101010, #080808); }
+html.night .adhkar-card { background: linear-gradient(160deg, #101010, #080808); }
+
 /* --------------------------------------------------------------- desktop */
 
 @media (min-width: 760px) {
@@ -1290,3 +1505,664 @@ body {
   white-space: nowrap;
   border: 0;
 }
+
+/* ==========================================================================
+   نُور — the new pieces added in this version
+   --------------------------------------------------------------------------
+   1. Small fixes for the five-tab bar and the header chips.
+   2. Home: daily cards, wird bar, mood companion, mode picker.
+   3. Library cards, stories, tafsir comparison, the 40 hadiths.
+   4. Tools: Hijri calendar, zakat calculator, parental lock, settings.
+   5. Kids corner (teacher mushaf, letter cards, colouring).
+   6. The two extra themes: kids and scholar.
+   ========================================================================== */
+
+/* --------------------------------------------------- header + five tabs --- */
+
+.topbar-side { display: flex; align-items: center; gap: 7px; }
+
+.mode-tag {
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.stars-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  border: 1px solid rgba(227, 189, 106, 0.35);
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 700;
+}
+.stars-chip svg { width: 14px; height: 14px; }
+
+/* Five tabs, some with long Arabic names: let the label wrap instead of
+   pushing the bar wider than the screen. */
+.tabbar { gap: 0; }
+.tab {
+  white-space: normal;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.25;
+  padding: 7px 1px;
+}
+.tab span { display: block; }
+
+/* --------------------------------------------------------------- home --- */
+
+.daily-stack { display: grid; gap: 12px; margin-top: 14px; }
+
+.daily-card { padding: 16px 18px; }
+
+.daily-label {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  letter-spacing: 0.2px;
+  color: var(--gold);
+  text-align: center;
+}
+
+.daily-text {
+  margin: 0;
+  font-family: var(--font-quran);
+  font-size: 19px;
+  line-height: 2;
+  text-align: center;
+}
+
+.daily-hadith { font-family: var(--font-ar); font-size: 15.5px; line-height: 1.95; }
+
+.daily-ref { margin: 8px 0 0; font-size: 11.5px; color: var(--muted); text-align: center; }
+
+/* the wird progress bar */
+.wird-card { margin-top: 14px; }
+
+.wird-head { display: flex; align-items: center; justify-content: space-between; }
+.wird-head .card-title { margin: 0; text-align: start; }
+
+.wird-count { font-size: 12.5px; color: var(--gold); font-variant-numeric: tabular-nums; }
+
+.wird-bar { margin: 10px 0 12px; height: 8px; }
+.wird-bar .bar-fill { background: linear-gradient(90deg, var(--green), var(--gold)); }
+
+.wird-items { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
+
+.wird-item {
+  font-size: 12px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.03);
+}
+.wird-item.is-done { color: #0b1f18; background: var(--green); border-color: transparent; font-weight: 700; }
+
+/* the mood companion */
+.mood-card { margin-top: 14px; }
+
+.mood-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+.mood-btn {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 12px 4px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  transition: 0.15s;
+}
+.mood-btn svg { width: 22px; height: 22px; opacity: 0.85; }
+.mood-btn.is-active { border-color: var(--gold); background: var(--gold-soft); color: var(--gold); }
+
+.mood-result { margin-top: 14px; display: grid; gap: 12px; }
+
+.mood-block {
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+}
+
+.mood-block-label { margin: 0 0 6px; font-size: 11px; color: var(--gold); }
+
+.mood-text { margin: 0; font-size: 15.5px; line-height: 1.95; }
+.mood-block:first-child .mood-text { font-family: var(--font-quran); font-size: 18px; }
+
+.mood-ref { margin: 6px 0 0; font-size: 11px; color: var(--muted); }
+
+/* the mode picker (home card + tools card + first-run sheet) */
+.mode-card { margin-top: 14px; }
+
+.mode-row { display: grid; gap: 8px; }
+
+.mode-btn {
+  font: inherit;
+  font-size: 13.5px;
+  text-align: start;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: 0.15s;
+}
+.mode-btn .mode-btn-name { font-weight: 700; }
+.mode-btn .mode-btn-sub { font-size: 11px; color: var(--muted); }
+.mode-btn.is-active { border-color: var(--gold); background: var(--gold-soft); }
+.mode-btn.is-active .mode-btn-name { color: var(--gold); }
+
+.mode-pick { display: grid; gap: 10px; }
+
+.mode-option {
+  font: inherit;
+  text-align: start;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  color: var(--text);
+  cursor: pointer;
+}
+.mode-option strong { display: block; font-size: 15px; margin-bottom: 3px; }
+.mode-option span { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+/* prayer rows now carry a "صليت" button */
+.prayer-row { grid-template-columns: 26px 1fr auto auto; }
+
+.prayer-check {
+  font: inherit;
+  font-size: 11px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.prayer-check.is-done { background: var(--green); color: #0b1f18; border-color: transparent; font-weight: 700; }
+.prayer-row.is-prayed .prayer-name { color: var(--green); }
+
+/* ------------------------------------------------------------- library --- */
+
+.lib-grid { display: grid; gap: 10px; }
+
+.lib-card {
+  font: inherit;
+  text-align: start;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: 0.15s;
+}
+.lib-card:active { transform: scale(0.995); }
+
+.lib-icon {
+  width: 40px; height: 40px;
+  flex: none;
+  border-radius: 13px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  display: flex; align-items: center; justify-content: center;
+}
+.lib-icon svg { width: 21px; height: 21px; }
+
+.lib-main { display: flex; flex-direction: column; gap: 2px; }
+.lib-title { font-size: 14.5px; font-weight: 700; }
+.lib-sub { font-size: 11.5px; color: var(--muted); }
+
+/* stories */
+.story-card {
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.story-title { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; }
+.story-text { margin: 0 0 10px; font-size: 14.5px; line-height: 1.95; }
+.story-verse {
+  margin: 0 0 8px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: var(--card-2);
+  font-family: var(--font-quran);
+  font-size: 18px;
+  line-height: 2.1;
+}
+.story-verse .verse-ref { display: block; margin-top: 6px; font-family: var(--font-ar); font-size: 11px; color: var(--gold); }
+.story-source { margin: 0; font-size: 11px; color: var(--muted); }
+
+/* the 40 Nawawi hadiths */
+.nawawi-card {
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 15px 16px;
+  margin-bottom: 11px;
+}
+.nawawi-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.nawawi-num {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 12px;
+  display: flex; align-items: center; justify-content: center;
+  flex: none;
+}
+.nawawi-text { margin: 0 0 9px; font-size: 14.5px; line-height: 2; }
+.nawawi-meaning {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.85;
+  color: var(--muted);
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+}
+.nawawi-meaning b { color: var(--gold); font-weight: 700; }
+
+/* tafsir comparison */
+.taf-intro { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+
+.taf-ayah {
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 15px 16px;
+  margin-bottom: 12px;
+}
+.taf-ayah-text { margin: 0 0 6px; font-family: var(--font-quran); font-size: 19px; line-height: 2; text-align: center; }
+.taf-ayah-ref { margin: 0 0 12px; font-size: 11.5px; color: var(--gold); text-align: center; }
+
+.taf-grid { display: grid; gap: 10px; }
+
+.taf-col {
+  border-radius: 14px;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  padding: 12px 13px;
+}
+.taf-col-title { margin: 0 0 7px; font-size: 12px; color: var(--gold); font-weight: 700; }
+.taf-text { margin: 0; font-size: 13px; line-height: 1.9; }
+.taf-text.is-clamped { max-height: 190px; overflow: hidden; position: relative; }
+.taf-more {
+  margin-top: 7px;
+  font: inherit;
+  font-size: 11.5px;
+  background: none;
+  border: 0;
+  color: var(--green);
+  cursor: pointer;
+  padding: 0;
+}
+.taf-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.taf-pick button {
+  font: inherit;
+  font-size: 12px;
+  padding: 9px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  cursor: pointer;
+}
+.taf-pick button.is-active { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); }
+.taf-status { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+
+/* --------------------------------------------------------------- tools --- */
+
+.hijri-head { display: flex; align-items: center; justify-content: space-between; }
+.hijri-head .card-title { margin: 0; text-align: start; }
+.hijri-nav { display: flex; gap: 2px; }
+
+.hijri-month { margin: 10px 0 12px; text-align: center; font-size: 15px; font-weight: 700; color: var(--gold); }
+
+.hijri-week, .hijri-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.hijri-week span { font-size: 10px; color: var(--muted); text-align: center; padding-bottom: 4px; }
+
+.hijri-day {
+  font-size: 12px;
+  padding: 7px 0;
+  text-align: center;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.hijri-day.is-empty { background: transparent; }
+.hijri-day.is-today { background: var(--gold); color: #06140f; font-weight: 700; }
+
+.zakat-fields { display: grid; gap: 10px; margin: 12px 0; }
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.check-row input { width: 16px; height: 16px; accent-color: var(--gold); }
+
+.zakat-result {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+.zakat-line { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+.zakat-line strong { font-variant-numeric: tabular-nums; }
+.zakat-due strong { color: var(--gold); font-size: 16px; }
+
+/* the parental lock */
+.lock-card { margin-bottom: 14px; }
+.lock-q { text-align: center; font-size: 22px; font-weight: 700; margin: 12px 0; letter-spacing: 1px; }
+.lock-input {
+  width: 100%;
+  font: inherit;
+  font-size: 18px;
+  text-align: center;
+  padding: 11px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.lock-err { color: var(--danger); font-size: 12.5px; text-align: center; margin: 0 0 10px; }
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.settings-label { color: var(--muted); }
+.settings-value { font-weight: 600; }
+.settings-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.settings-actions .btn { margin: 0; }
+
+/* ---------------------------------------------------------------- kids --- */
+
+.kid-teacher {
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.teacher-surahs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+
+.teacher-chip {
+  font: inherit;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.teacher-player { margin-top: 14px; }
+.teacher-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.teacher-title { font-size: 15px; font-weight: 700; }
+
+.teacher-ayah {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  padding: 11px 13px;
+  margin-bottom: 9px;
+}
+.teacher-ayah.is-playing { border-color: var(--gold); background: var(--gold-soft); }
+.teacher-ayah-text { margin: 0 0 8px; font-family: var(--font-quran); font-size: 20px; line-height: 2; }
+.teacher-ayah .ayah-play { margin-inline-start: auto; }
+
+.kids-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; }
+
+.kid-card {
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  padding: 12px 8px;
+  text-align: center;
+}
+.kid-glyph { display: block; font-size: 26px; font-weight: 700; color: var(--gold); }
+.kid-emoji { display: block; font-size: 20px; margin: 3px 0; }
+.kid-word { display: block; font-size: 12px; color: var(--text); }
+
+.colour-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+
+.colour-card {
+  border-radius: 18px;
+  border: 1px dashed var(--line);
+  background: var(--card-2);
+  padding: 12px;
+  text-align: center;
+  color: var(--gold);
+}
+.colour-card svg { width: 100%; height: 92px; }
+.colour-card span { display: block; font-size: 12px; color: var(--text); margin-top: 4px; }
+
+.nasheed-card {
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 16px;
+  margin-bottom: 11px;
+}
+.nasheed-title { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
+.nasheed-line { margin: 0; font-size: 15px; line-height: 2; text-align: center; }
+.nasheed-note { margin: 10px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.8; }
+
+.star-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 104px;
+  transform: translateX(-50%) translateY(10px);
+  background: var(--gold);
+  color: #06140f;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  opacity: 0;
+  transition: 0.25s;
+  z-index: 40;
+  pointer-events: none;
+}
+.star-toast.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ==========================================================================
+   Theme 1 — ركن الأطفال
+   Brighter colours, larger text, rounder cards. It should look like a
+   different app at a glance, while the same tabs keep working.
+   ========================================================================== */
+
+body[data-mode="kids"] {
+  --bg:        #fff8ec;
+  --bg-2:      #ffeccd;
+  --card:      #ffffff;
+  --card-2:    #fff4e0;
+  --line:      rgba(43, 33, 24, 0.13);
+  --text:      #2b2118;
+  --muted:     #7d6a56;
+  --gold:      #f2820b;
+  --gold-soft: rgba(242, 130, 11, 0.15);
+  --green:     #2f9e6f;
+  --danger:    #d64545;
+  --radius:    26px;
+  --shadow:    0 14px 30px -22px rgba(120, 80, 20, 0.55);
+
+  font-size: 17px;
+  background:
+    radial-gradient(700px 420px at 50% -10%, #ffe3b8 0%, rgba(255, 227, 184, 0) 65%),
+    radial-gradient(600px 380px at 100% 100%, #ffe9f0 0%, rgba(255, 233, 240, 0) 62%),
+    var(--bg);
+  color: var(--text);
+}
+
+body[data-mode="kids"] .brand-name { color: #e46f00; }
+body[data-mode="kids"] .brand-mark { color: #ff9d3c; }
+body[data-mode="kids"] .hijri-chip { background: #fff1d8; color: #b45f00; border-color: rgba(180, 95, 0, 0.25); }
+body[data-mode="kids"] .tabbar { background: rgba(255, 248, 236, 0.95); border-top-color: rgba(43, 33, 24, 0.1); }
+body[data-mode="kids"] .tab { font-size: 11px; color: #8b7660; }
+body[data-mode="kids"] .tab svg { width: 23px; height: 23px; }
+body[data-mode="kids"] .tab.is-active { color: #fff; background: #f2820b; }
+body[data-mode="kids"] .next-card {
+  background: linear-gradient(160deg, #ffb457, #f2820b 70%);
+  color: #fff;
+  border: 0;
+}
+body[data-mode="kids"] .next-card .next-label,
+body[data-mode="kids"] .next-card .next-time,
+body[data-mode="kids"] .next-card .countdown-label,
+body[data-mode="kids"] .next-card .next-foot { color: rgba(255, 255, 255, 0.9); }
+body[data-mode="kids"] .next-card .countdown { color: #fff; }
+/* The next-prayer name is gold everywhere; on the orange hero card it needs
+   to be white to stay readable. */
+body[data-mode="kids"] .next-card .next-name { color: #fff; }
+body[data-mode="kids"] .next-card .bar { background: rgba(255, 255, 255, 0.3); }
+body[data-mode="kids"] .next-card .bar-fill { background: #fff; }
+body[data-mode="kids"] .card-title { font-size: 15px; color: #b45f00; }
+body[data-mode="kids"] .daily-text { font-size: 21px; }
+body[data-mode="kids"] .prayer-name, body[data-mode="kids"] .prayer-time { font-size: 17px; }
+body[data-mode="kids"] .btn-primary { background: #f2820b; color: #fff; }
+body[data-mode="kids"] .prayer-row.is-next { background: #fff3e0; }
+body[data-mode="kids"] .prayer-row.is-next .prayer-name,
+body[data-mode="kids"] .prayer-row.is-next .prayer-time,
+body[data-mode="kids"] .prayer-row.is-next .ico { color: #d97000; }
+body[data-mode="kids"] .player { background: #fff1d8; border-color: rgba(43, 33, 24, 0.12); }
+body[data-mode="kids"] .player-label { color: #6b5949; }
+body[data-mode="kids"] .sheet-card { background: #fffdf8; color: var(--text); }
+body[data-mode="kids"] .sheet-hint, body[data-mode="kids"] .tiny { color: #7d6a56; }
+body[data-mode="kids"] .story-text { font-size: 16px; }
+body[data-mode="kids"] .field span { color: #6b5949; }
+body[data-mode="kids"] .field input,
+body[data-mode="kids"] .lock-input { background: #fff6e8; color: #2b2118; border-color: rgba(43, 33, 24, 0.16); }
+
+/* ==========================================================================
+   Theme 2 — وضع طلاب العلم
+   Denser, calmer, closer to a printed page: serif Arabic, thin rules,
+   smaller type and tighter cards.
+   ========================================================================== */
+
+body[data-mode="scholar"] {
+  --bg:        #07110e;
+  --bg-2:      #0a1a15;
+  --card:      #0c1f19;
+  --card-2:    #10281f;
+  --line:      rgba(214, 233, 224, 0.17);
+  --text:      #e8f1ec;
+  --muted:     #8ea79b;
+  --gold:      #d9bc86;
+  --gold-soft: rgba(217, 188, 134, 0.11);
+  --radius:    12px;
+  --shadow:    none;
+
+  --font-ar:   "Amiri", "Scheherazade New", "Traditional Arabic", "Noto Naskh Arabic", serif;
+
+  font-size: 15px;
+  line-height: 1.75;
+  background:
+    radial-gradient(700px 400px at 50% -12%, #0f2b21 0%, rgba(15, 43, 33, 0) 64%),
+    var(--bg);
+}
+
+body[data-mode="scholar"] .card { padding: 14px; }
+body[data-mode="scholar"] .card-title { margin-bottom: 10px; font-size: 13px; }
+body[data-mode="scholar"] .daily-text { font-size: 18px; line-height: 1.9; }
+body[data-mode="scholar"] .daily-stack { gap: 9px; }
+body[data-mode="scholar"] .prayer-row { padding: 10px 14px; }
+body[data-mode="scholar"] .nawawi-text { font-size: 14px; line-height: 1.95; }
+body[data-mode="scholar"] .taf-text { font-size: 12.5px; line-height: 1.95; }
+body[data-mode="scholar"] .source-note { font-size: 10.5px; }
+
+/* On a wide screen the three tafsirs really do sit side by side. */
+@media (min-width: 760px) {
+  .taf-grid { grid-template-columns: repeat(3, 1fr); align-items: start; }
+}
+
+/* ==========================================================================
+   الوضع الليلي في كل الأوضاع
+   The reader's night switch puts `night` on <html>. The kids theme paints
+   light colours on <body>, and the scholar theme sets its own variables
+   there too, so night mode has to win in every mode, not only in general.
+   ========================================================================== */
+
+html.night body,
+html.night body[data-mode="kids"],
+html.night body[data-mode="scholar"] {
+  --bg:        #000000;
+  --bg-2:      #050505;
+  --card:      #0b0b0b;
+  --card-2:    #121212;
+  --line:      rgba(198, 214, 208, 0.10);
+  --text:      #c4cfca;
+  --muted:     #78877f;
+  --gold:      #a9853f;
+  --gold-soft: rgba(169, 133, 63, 0.13);
+  --green:     #5f9a7c;
+  --danger:    #c98a7a;
+  --shadow:    none;
+  background: #000;
+  color: var(--text);
+}
+
+html.night body[data-mode="kids"] .next-card { background: linear-gradient(160deg, #161616, #0a0a0a); }
+html.night body[data-mode="kids"] .next-card .next-label,
+html.night body[data-mode="kids"] .next-card .next-time,
+html.night body[data-mode="kids"] .next-card .countdown-label,
+html.night body[data-mode="kids"] .next-card .next-foot { color: var(--muted); }
+html.night body[data-mode="kids"] .next-card .countdown { color: var(--text); }
+html.night body[data-mode="kids"] .tabbar { background: rgba(0, 0, 0, 0.94); }
+html.night body[data-mode="kids"] .tab { color: var(--muted); }
+html.night body[data-mode="kids"] .tab.is-active { background: rgba(169, 133, 63, 0.18); color: var(--gold); }
+html.night body[data-mode="kids"] .brand-name,
+html.night body[data-mode="kids"] .card-title { color: var(--gold); }
+html.night body[data-mode="kids"] .hijri-chip { background: #121212; color: var(--gold); border-color: var(--line); }
+html.night body[data-mode="kids"] .field input,
+html.night body[data-mode="kids"] .lock-input { background: #141414; color: var(--text); border-color: var(--line); }
+html.night body[data-mode="kids"] .field span,
+html.night body[data-mode="kids"] .tiny,
+html.night body[data-mode="kids"] .sheet-hint { color: var(--muted); }
+html.night body[data-mode="kids"] .player { background: #0b0b0b; }
+html.night body[data-mode="kids"] .player-label { color: var(--muted); }
+html.night body[data-mode="kids"] .sheet-card { background: #0a0a0a; color: var(--text); }
+html.night body[data-mode="kids"] .btn-primary { background: var(--gold); color: #000; }
+html.night body[data-mode="kids"] .prayer-row.is-next { background: rgba(169, 133, 63, 0.10); }
+html.night body[data-mode="kids"] .prayer-row.is-next .prayer-name,
+html.night body[data-mode="kids"] .prayer-row.is-next .prayer-time,
+html.night body[data-mode="kids"] .prayer-row.is-next .ico { color: var(--gold); }
