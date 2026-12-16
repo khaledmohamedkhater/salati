@@ -3056,3 +3056,343 @@ body[data-mode="kids"] .tj-legend-row:active { background: rgba(0, 0, 0, 0.05); 
   line-height: 1.65;
   color: var(--muted);
 }
+
+/* ==========================================================================
+   المتشابهات · معاني الكلمات · معلومات السورة
+   (js/study.js) — نفس البطاقات والحواف والألوان، فتعمل في الأوضاع الثلاثة
+   وفي الوضع الليلي بلا استثناءات.
+   ========================================================================== */
+
+/* ------------------------------------------- مدخلا الدراسة في رأس السورة */
+
+.study-bar {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.study-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.study-btn:active { transform: scale(0.98); }
+.study-btn svg { width: 16px; height: 16px; flex: none; color: var(--gold); }
+.study-btn span { white-space: nowrap; }
+
+/* ------------------------------------------------ بطاقة المتشابهات */
+
+/* الخانة فارغة حتى تصل الآية إلى الشاشة، ولها ارتفاع 1px ليرصدها المراقب. */
+.sim-slot { min-height: 1px; }
+
+.sim-card {
+  margin-top: 12px;
+  padding: 10px 11px 9px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.sim-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.sim-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 0;
+}
+.sim-count {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-note {
+  margin: 0 0 6px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.sim-row {
+  display: block;
+  width: 100%;
+  text-align: right;
+  padding: 7px 8px;
+  margin-bottom: 4px;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.sim-row:active { background: var(--gold-soft); }
+.sim-row.is-extra { display: none; }
+
+.sim-ref {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--green);
+  margin-bottom: 2px;
+}
+.sim-text {
+  display: block;
+  font-family: var(--font-quran);
+  font-size: 15px;
+  line-height: 1.9;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sim-more {
+  width: 100%;
+  margin-top: 2px;
+  padding: 7px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.sim-none,
+.sim-more-note {
+  display: block;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.sim-card.is-empty .sim-title,
+.sim-card.is-error .sim-title { display: block; margin-bottom: 3px; }
+.sim-card.is-error .sim-none { color: var(--danger); }
+
+/* الكلمة القابلة للضغط: لا شكل يزحم النص، لكن المؤشر يقول إنها تعمل. */
+.ayah-text .w { cursor: pointer; }
+.ayah-text .w:active { background: var(--gold-soft); border-radius: 4px; }
+
+/* ------------------------------------------------ قائمة المتشابهات */
+
+.sim-list { margin: 4px 0 10px; }
+
+.sim-list-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 10px 11px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+.sim-list-row:active { transform: scale(0.99); }
+
+.sim-list-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sim-list-text { flex: 1; font-size: 13.5px; }
+.sim-list-count { font-size: 11.5px; color: var(--muted); }
+
+.sim-progress,
+.sim-none-line,
+.sim-source {
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin: 6px 0 0;
+}
+.sim-error {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--danger);
+  margin: 8px 0 0;
+}
+
+/* ------------------------------------------------- معنى الكلمة */
+
+.word-head {
+  font-family: var(--font-quran);
+  font-size: 24px;
+  color: var(--gold);
+}
+
+.word-meaning {
+  margin: 6px 0 10px;
+  font-size: 17px;
+  line-height: 1.95;
+}
+
+.word-note {
+  margin: 8px 0;
+  font-size: 13.5px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.word-note.is-error { color: var(--danger); }
+
+.word-src,
+.info-src {
+  margin: 12px 0 0;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+/* ------------------------------------------ معلومات السورة وأسباب النزول */
+
+.info-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 4px 0 14px;
+}
+
+.info-fact {
+  flex: 1 1 46%;
+  min-width: 132px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+.info-fact-label { display: block; font-size: 11px; color: var(--muted); }
+.info-fact-value { display: block; font-size: 14.5px; font-weight: 700; color: var(--text); }
+
+.info-section { margin: 0 0 18px; }
+
+.info-h {
+  margin: 0 0 7px;
+  padding-inline-start: 9px;
+  border-inline-start: 3px solid var(--gold);
+  font-size: 13.5px;
+  color: var(--gold);
+}
+
+.info-p {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.95;
+  color: var(--text);
+}
+.info-p.is-error { color: var(--danger); }
+
+.info-note {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.info-note.is-error { color: var(--danger); }
+
+.asbab-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 6px 0 12px;
+}
+
+.asbab-chip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.asbab-chip:active { background: var(--gold-soft); color: var(--gold); }
+
+.asbab-body { margin-top: 4px; }
+
+.asbab-title {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green);
+}
+
+/* ------------------------------------------------------- أوضاع وألوان */
+
+body[data-mode="kids"] .sim-card,
+body[data-mode="kids"] .sim-row,
+body[data-mode="kids"] .sim-list-row,
+body[data-mode="kids"] .study-btn,
+body[data-mode="kids"] .asbab-chip,
+body[data-mode="kids"] .info-fact {
+  background: #fffdf8;
+  border-color: rgba(43, 33, 24, 0.14);
+}
+body[data-mode="kids"] .sim-ref { color: #2f9e6f; }
+body[data-mode="kids"] .sim-count,
+body[data-mode="kids"] .sim-list-count { color: #7d6a56; }
+
+body[data-mode="scholar"] .sim-text { font-size: 14px; }
+body[data-mode="scholar"] .info-p { font-size: 13px; line-height: 1.9; }
+
+html.night .sim-card,
+html.night .sim-row,
+html.night .sim-list-row,
+html.night .study-btn,
+html.night .asbab-chip,
+html.night .info-fact { background: rgba(255, 255, 255, 0.02); }
+
+.sim-note { white-space: pre-line; }
+
+.asbab-chip.is-extra { display: none; }
+
+.asbab-more {
+  margin: 2px 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.asbab-body:not(:empty) {
+  margin: 0 0 14px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}

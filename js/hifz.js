@@ -995,8 +995,27 @@
     if (!el.ayahText) return;
     el.ayahText.hidden = false;
     el.ayahText.classList.toggle('is-missing', !text);
-    el.ayahText.textContent = text ||
-      'لم يُحمَّل نص هذه الآية بعد. تحقق من اتصال الإنترنت ثم اضغط «إعادة المحاولة».';
+    if (!text) {
+      el.ayahText.textContent =
+        'لم يُحمَّل نص هذه الآية بعد. تحقق من اتصال الإنترنت ثم اضغط «إعادة المحاولة».';
+      return;
+    }
+
+    /* Here the plain text is the default. The tajweed colours appear only
+       when the reader's toggle is on, and only for a surah whose tagged text
+       has already been fetched; one wrapping span keeps the card's centred
+       flex layout working. */
+    el.ayahText.innerHTML = '<span class="tj-line">' +
+      App.tajweed.markup(item.s, item.a, text) + '</span>';
+
+    if (App.tajweed.isOn() && !App.tajweed.cached(item.s)) {
+      App.tajweed.load(item.s).then(function () {
+        var now = currentItem();
+        if (!now || now.s !== item.s || now.a !== item.a) return;
+        if (el.ayahText.hidden || el.ayahText.classList.contains('is-missing')) return;
+        revealText();
+      }).catch(function () { /* the plain text stays, which is fine here */ });
+    }
   }
 
   /* صحيح / غلط */

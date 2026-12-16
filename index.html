@@ -325,6 +325,11 @@
               <path d="M20 14.6A8 8 0 0 1 9.4 4a8 8 0 1 0 10.6 10.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
             </svg>
           </button>
+          <button class="tool-btn tool-tj" id="tj-toggle" type="button" aria-pressed="false"
+                  aria-label="عرض أحكام التجويد بالألوان على الآيات">
+            <span class="tj-dot" aria-hidden="true"></span>
+            <span>التجويد</span>
+          </button>
           <button class="tool-btn tool-wide" id="btn-marks" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M7 4h10v16l-5-3.6L7 20z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
@@ -349,8 +354,31 @@
           </svg>
         </button>
 
+        <!-- مدخلان للدراسة: متشابهات السورة كلها، ومعلومات السورة وأسباب النزول -->
+        <div class="study-bar">
+          <button class="study-btn" id="btn-sim" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5h8M8 9.5h8M8 14h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M4.5 3.5h15v13l-3 4h-12z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            </svg>
+            <span>متشابهات السورة</span>
+          </button>
+          <button class="study-btn" id="btn-surah-info" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 10.6v5.6M12 7.8v.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
+            <span>معلومات السورة</span>
+          </button>
+        </div>
+
         <p class="reader-status" id="reader-status" hidden></p>
         <button class="btn btn-ghost btn-small" id="reader-retry" type="button" hidden>إعادة المحاولة</button>
+
+        <!-- يظهر فقط إذا طُلبت ألوان التجويد ولم يصل النص المشكّل -->
+        <p class="tj-fallback" id="tj-fallback" role="status" hidden>
+          تعذّر تحميل النص المشكّل بأحكام التجويد، ويُعرض النص العادي كما هو. أعد المحاولة بعد قليل.
+        </p>
 
         <p class="basmala" id="reader-basmala" hidden>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
         <div id="reader-body"></div>
@@ -361,6 +389,9 @@
         <button class="btn btn-ghost btn-small" id="reader-compare" type="button" hidden>قارن تفاسير هذه السورة</button>
 
         <div class="reader-foot" id="reader-foot" hidden></div>
+
+        <!-- دليل الألوان: يظهر أسفل القارئ عندما يكون التجويد مفتوحًا -->
+        <section class="tj-legend" id="tj-legend" aria-label="دليل ألوان التجويد" hidden></section>
       </div>
 
       <!-- ==============================================================
@@ -962,6 +993,60 @@
   </div>
 </div>
 
+<!-- ============ المتشابهات: آيات السورة التي لها نظائر ============ -->
+<div class="sheet" id="sim-sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sim-title">
+    <div class="sheet-head">
+      <div>
+        <h2 id="sim-title">المتشابهات</h2>
+        <p class="sheet-sub" id="sim-sub"></p>
+      </div>
+      <button class="icon-btn" data-close type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="sheet-hint" id="sim-hint"></p>
+    <div id="sim-body"></div>
+    <button class="btn btn-ghost btn-small" id="sim-scan" type="button" hidden></button>
+    <p class="sim-source">المصدر: موسوعة قرآنية (quranpedia.net) · تُحفظ النتائج بعد أول مرة.</p>
+  </div>
+</div>
+
+<!-- ============ معنى كلمة عند الضغط عليها في الآية ============ -->
+<div class="sheet" id="word-sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="word-word">
+    <div class="sheet-head">
+      <div>
+        <h2 id="word-word" class="word-head">—</h2>
+        <p class="sheet-sub" id="word-sub"></p>
+      </div>
+      <button class="icon-btn" data-close type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div id="word-body"></div>
+  </div>
+</div>
+
+<!-- ============ معلومات السورة وأسباب النزول ============ -->
+<div class="sheet" id="info-sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="info-title">
+    <div class="sheet-head">
+      <div>
+        <h2 id="info-title">عن السورة</h2>
+        <p class="sheet-sub" id="info-sub"></p>
+      </div>
+      <button class="icon-btn" data-close type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div id="info-body"></div>
+  </div>
+</div>
+
 <!-- ============ The saved places ============ -->
 <div class="sheet" id="marks-sheet" hidden>
   <div class="sheet-backdrop" data-close></div>
@@ -1087,7 +1172,9 @@
 <script src="js/prayer.js"></script>
 <script src="js/qibla.js"></script>
 <script src="js/tasbih.js"></script>
+<script src="js/tajweed.js"></script>
 <script src="js/quran.js"></script>
+<script src="js/study.js"></script>
 <script src="js/hifz-match.js"></script>
 <script src="js/hifz.js"></script>
 <script src="js/adhkar.js"></script>

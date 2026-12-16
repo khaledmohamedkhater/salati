@@ -372,6 +372,7 @@
     App.qibla.init();
     App.tasbih.init();
     App.quran.init();
+    if (App.study) App.study.init();   // المتشابهات ومعاني الكلمات ومعلومات السورة
     if (App.hifz) App.hifz.init();   // الحفظ والتسميع
     App.adhkar.init();
     App.names.init();

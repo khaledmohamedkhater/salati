@@ -16,7 +16,7 @@
    ========================================================================== */
 
 /* Invalidate the old app shell so fixes and the matching markup ship together. */
-var CACHE_NAME = 'noor-v2-hifz-voice';
+var CACHE_NAME = 'noor-v2-hifz-tajweed-study';
 
 var SHELL = [
   './',
@@ -39,7 +39,9 @@ var SHELL = [
   './js/prayer.js',
   './js/qibla.js',
   './js/tasbih.js',
+  './js/tajweed.js',
   './js/quran.js',
+  './js/study.js',
   './js/hifz-match.js',
   './js/hifz.js',
   './js/adhkar.js',
@@ -88,6 +90,7 @@ self.addEventListener('fetch', function (event) {
   // Prayer times and the Quran always come fresh from the network.
   if (url.hostname === 'api.aladhan.com') return;
   if (url.hostname === 'api.alquran.cloud') return;
+  if (url.hostname === 'api.quran.com') return;
   if (url.hostname === 'cdn.islamic.network') return;
 
   // Anything that is not our own file: leave it to the browser.

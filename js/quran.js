@@ -413,7 +413,9 @@
      the tagged text of this surah is already saved. js/tajweed.js owns both
      the parsing and the colours; this only asks it. */
   function ayahMarkup(surah, ayah) {
-    return App.tajweed.markup(surah.n, ayah.n, ayah.text);
+    var html = App.tajweed.markup(surah.n, ayah.n, ayah.text);
+    // كل كلمة تصير قابلة للضغط لتعرض معناها (js/study.js)، والتجويد يبقى كما هو.
+    return (App.study && App.study.wrapWords) ? App.study.wrapWords(html) : html;
   }
 
   /* Repaint the text of every ayah already on the page, without touching the
@@ -650,6 +652,7 @@
     var load = ++readerLoad;
     clearTimeout(scrollTimer);
     if (ayahObserver) ayahObserver.disconnect();
+    if (App.study && App.study.onSurahOpen) App.study.onSurahOpen();
     renderedCount = 0;
     stopAudio();
     state.surah = null;
@@ -732,10 +735,13 @@
                 '</div>' +
                 '<p class="ayah-text">' + ayahMarkup(surah, a) + '</p>' +
                 (a.tafsir ? '<p class="ayah-tafsir">' + a.tafsir + '</p>' : '') +
+                '<div class="sim-slot" data-sim-s="' + surah.n + '" data-sim-a="' + a.n + '"></div>' +
               '</article>';
     }
     el.body.insertAdjacentHTML('beforeend', html);
     renderedCount = limit;
+    // المتشابهات تُطلب للآية التي يصل إليها القارئ فقط (js/study.js).
+    if (App.study && App.study.observe) App.study.observe(el.body);
 
     var more = renderedCount < surah.ayahs.length;
     if (ayahObserver) {
@@ -1205,6 +1211,9 @@
           return target.closest ? target.closest(selector) : null;
         };
 
+        // كلمة ← معناها، صف متشابه ← الانتقال إليه. التفسير لا يُفتح فوقهما.
+        if (App.study && App.study.handleClick && App.study.handleClick(target)) return;
+
         var play = closest('.ayah-play');
         if (play) {
           var index = parseInt(play.getAttribute('data-play'), 10);
@@ -1530,6 +1539,18 @@
        uses this, so there is only one place that knows how to fetch a surah. */
     load: function (n) {
       return loadSurah(n).then(function (result) { return result.surah; });
+    },
+
+    /* Open a surah (and an ayah inside it) from anywhere: the similar-verses
+       card and the per-surah mutashabihat list both jump with this. */
+    open: function (n, ayah) {
+      if (!n) return;
+      openSurah(n, ayah || 1);
+    },
+
+    /* The number of the surah on screen, or 0 when the list is showing. */
+    currentSurah: function () {
+      return state.view === 'reader' && state.surah ? state.surah.n : 0;
     },
 
     /* The state and the <audio> element. Nothing in the app uses these; the

@@ -76,6 +76,12 @@ App.config = {
      QURAN_KEEP. */
   TJ_KEEP: 12,
 
+  /* موسوعة قرآنية: المتشابهات، معاني الكلمات، ومعلومات السورة وأسباب النزول.
+     مجانية وبلا مفتاح، وتسمح بالطلبات من أي موقع (CORS). سقفها 120 طلبًا في
+     الدقيقة و10,000 في اليوم لكل عنوان. كل نتيجة تُحفظ بعد أول طلب (انظر
+     js/study.js)، فلا يتكرر الطلب. */
+  QURANPEDIA_API: 'https://api.quranpedia.net/v1',
+
   /* The tafsirs offered when you tap an ayah. The first one is already
      inside the surah we download (ar.muyassar is one of the editions above),
      so it opens instantly. The others are downloaded once per surah, the
@@ -203,7 +209,14 @@ App.config = {
     hifzLog:     'salati.hifz.log',      // the ayahs waiting for a review
     hifzProgress:'salati.hifz.progress', // ayahs marked correct at least once
     hifzSession: 'salati.hifz.session',  // a memorisation session still open
-    hifzPick:    'salati.hifz.pick'      // the surah chosen in the last session
+    hifzPick:    'salati.hifz.pick',     // the surah chosen in the last session
+    /* quranpedia: one entry per ayah or per surah, saved after the first fetch. */
+    qpSim:       'salati.qp.sim.',       // + surah:ayah  (the similar verses of one ayah)
+    qpMean:      'salati.qp.mean.',      // + surah:ayah  (the word meanings of one ayah)
+    qpInfo:      'salati.qp.info.',      // + surah       (surah information)
+    qpAsbab:     'salati.qp.asbab.',     // + surah:ayah  (occasion of revelation text)
+    qpFlags:     'salati.qp.flags.',     // + surah       (which ayahs have asbab)
+    qpHint:      'salati.qp.hint'        // the one-time hint about tapping a word
   },
 
   /* A saved month of prayer times is re-downloaded once a day,
@@ -213,5 +226,15 @@ App.config = {
 
   /* A downloaded surah never changes, so it is kept forever. When the
      browser runs out of room we drop the oldest ones (see js/quran.js). */
-  QURAN_KEEP: 30
+  QURAN_KEEP: 30,
+
+  /* كم آية نحفظ لها المتشابهات/المعاني قبل أن نحذف الأقدم. */
+  QP_KEEP: 400,
+
+  /* المسافة بين طلبين متتاليين من quranpedia (بالمللي ثانية). 620 مللي
+     تعني نحو 96 طلبًا في الدقيقة، تحت سقف الـ120. */
+  QP_GAP_MS: 620,
+
+  /* إذا ردّ الخادم بـ 429 نتوقف هذه المدة ثم نكمل. */
+  QP_COOLDOWN_MS: 60000
 };
