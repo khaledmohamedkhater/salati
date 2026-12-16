@@ -445,6 +445,12 @@
         <p class="hifz-status" id="hifz-s-status" role="status" hidden></p>
         <button class="btn btn-ghost btn-small" id="hifz-s-retry" type="button" hidden>إعادة المحاولة</button>
 
+        <div class="hifz-mode-switch" role="group" aria-label="طريقة التسميع">
+          <button id="hifz-mode-voice" type="button" aria-pressed="false">تسميع بالصوت</button>
+          <button id="hifz-mode-manual" type="button" aria-pressed="true">تسميع يدوي</button>
+        </div>
+        <p class="hifz-voice-fallback" id="hifz-voice-fallback" role="status" hidden></p>
+
         <div class="hifz-ayah-card" id="hifz-ayah-card">
           <div class="hifz-ayah-head">
             <span class="hifz-ayah-num" id="hifz-ayah-num">1</span>
@@ -461,6 +467,27 @@
           </button>
 
           <p class="hifz-ayah-text" id="hifz-ayah-text" hidden dir="rtl"></p>
+
+          <div class="hifz-voice" id="hifz-voice" hidden>
+            <button class="hifz-mic" id="hifz-mic" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="12" rx="3"/>
+                <path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6"/>
+              </svg>
+              <span id="hifz-mic-label">ابدأ التسميع</span>
+            </button>
+            <p class="hifz-voice-status" id="hifz-voice-status" role="status"></p>
+            <p class="hifz-voice-privacy" id="hifz-voice-privacy">قد يرسل المتصفح صوتك إلى خدمة التعرّف على الكلام. التطبيق نفسه لا يسجّل الصوت ولا يرفعه.</p>
+            <div class="hifz-voice-feedback" id="hifz-voice-feedback" hidden>
+              <div class="hifz-voice-transcript"><span>ما التقطه المتصفح</span><p id="hifz-voice-heard"></p></div>
+              <p class="hifz-voice-words" id="hifz-voice-words" aria-label="مقارنة كلمات الآية"></p>
+              <ul class="hifz-voice-key" aria-label="دليل العلامات">
+                <li class="voice-match">مطابقة</li><li class="voice-missing">ناقصة</li>
+                <li class="voice-wrong">مختلفة</li><li class="voice-extra">زائدة</li>
+              </ul>
+              <p class="hifz-voice-score" id="hifz-voice-score" role="status" hidden></p>
+            </div>
+          </div>
         </div>
 
         <div class="hifz-listen">
@@ -474,11 +501,13 @@
                   aria-label="تكرار الآية">×1</button>
         </div>
 
+        <p class="hifz-voice-note" id="hifz-voice-note" hidden>الحكم تلقائي. لو المتصفح أخطأ، صحّح النتيجة بزر «صحيح» أو «غلط».</p>
         <div class="hifz-marks">
           <button class="hifz-mark is-right" id="hifz-right" type="button">صحيح</button>
           <button class="hifz-mark is-wrong" id="hifz-wrong" type="button">غلط</button>
         </div>
 
+        <button class="btn btn-primary hifz-voice-next" id="hifz-voice-next" type="button" hidden>الآية التالية</button>
         <button class="btn btn-ghost btn-small" id="hifz-end" type="button">إنهاء الجلسة</button>
       </div>
 
@@ -511,6 +540,11 @@
           <p class="card-title">آيات تحتاج مراجعة</p>
           <div class="hifz-wrong-list" id="hifz-wrong-list"></div>
         </div>
+
+        <section class="card hifz-voice-summary" id="hifz-voice-summary" aria-labelledby="hifz-voice-summary-title" hidden>
+          <h2 class="card-title" id="hifz-voice-summary-title">أخطاء الكلمات في التسميع الصوتي</h2>
+          <ol id="hifz-voice-errors"></ol>
+        </section>
 
         <p class="hifz-note" id="hifz-r-note"></p>
         <button class="btn btn-primary" id="hifz-r-again" type="button">إعادة الجلسة</button>
@@ -1054,6 +1088,7 @@
 <script src="js/qibla.js"></script>
 <script src="js/tasbih.js"></script>
 <script src="js/quran.js"></script>
+<script src="js/hifz-match.js"></script>
 <script src="js/hifz.js"></script>
 <script src="js/adhkar.js"></script>
 <script src="js/names.js"></script>
