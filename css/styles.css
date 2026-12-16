@@ -2736,3 +2736,146 @@ html.night body[data-mode="kids"] .hifz-field select { background: #141414; colo
    keeps its own dark band (the rule below wins over this one). */
 body[data-mode="kids"] .reader-head { background: rgba(255, 248, 236, 0.94); border-bottom-color: rgba(43, 33, 24, 0.12); }
 html.night body[data-mode="kids"] .reader-head { background: rgba(0, 0, 0, 0.94); border-bottom-color: var(--line); }
+
+/* Voice practice, scoped so the existing manual cards and controls stay intact. */
+#hifz-session-view, .hifz-voice-summary {
+  --voice-match: #a3e5be;
+  --voice-match-bg: #173e2f;
+  --voice-error: #ffc1b7;
+  --voice-error-bg: #4b2827;
+}
+html:not(.night) body[data-mode="kids"] #hifz-session-view,
+html:not(.night) body[data-mode="kids"] .hifz-voice-summary {
+  --voice-match: #165d3d;
+  --voice-match-bg: #e1f5e9;
+  --voice-error: #8e2625;
+  --voice-error-bg: #fce8e5;
+}
+
+.hifz-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 4px;
+  margin-bottom: 12px;
+}
+.hifz-mode-switch button, .hifz-mic {
+  min-height: 48px;
+  padding: 6px 9px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.hifz-mode-switch button { background: transparent; color: var(--text); }
+.hifz-mode-switch button[aria-pressed="true"] {
+  background: var(--gold-soft);
+  border-color: var(--gold);
+}
+.hifz-mode-switch button:disabled, .hifz-mic:disabled, .hifz-marks button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.hifz-mode-switch button:focus-visible, .hifz-mic:focus-visible,
+.hifz-voice-next:focus-visible, .hifz-mark[aria-pressed]:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.hifz-mic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 54px;
+  color: var(--text);
+  background: var(--gold-soft);
+  border-color: var(--gold);
+}
+.hifz-mic svg { width: 21px; height: 21px; flex: none; }
+.hifz-mic[aria-pressed="true"] {
+  color: var(--voice-error);
+  background: var(--voice-error-bg);
+  border-color: var(--voice-error);
+}
+.hifz-voice-status, .hifz-voice-privacy, .hifz-voice-note, .hifz-voice-fallback {
+  margin: 8px 0 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.hifz-voice-status:empty { display: none; }
+.hifz-voice-privacy { color: var(--muted); }
+.hifz-voice-note { margin: 0 0 8px; }
+.hifz-voice-fallback {
+  margin: 0 0 12px;
+  border-radius: 12px;
+  padding: 9px 12px;
+  background: var(--voice-error-bg);
+  color: var(--voice-error);
+}
+.hifz-voice-transcript {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.hifz-voice-transcript span { color: var(--muted); }
+.hifz-voice-transcript p { margin: 2px 0 0; font-size: 16px; }
+.hifz-voice-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 12px 0 8px;
+  font-family: var(--font-quran);
+  font-size: 22px;
+  line-height: 1.72;
+}
+.hifz-voice-word {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0 6px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.hifz-voice-word.voice-pending { color: var(--muted); border-style: dashed; border-color: var(--line); }
+.hifz-voice-word.voice-current { outline: 2px solid currentColor; outline-offset: 1px; }
+.hifz-voice-key { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.hifz-voice-key li { border-radius: 7px; padding: 2px 7px; }
+.hifz-voice .voice-match { color: var(--voice-match); background: var(--voice-match-bg); }
+.hifz-voice .voice-missing, .hifz-voice .voice-wrong { color: var(--voice-error); background: var(--voice-error-bg); }
+.hifz-voice .voice-missing { text-decoration: underline dotted; text-underline-offset: 0.2em; }
+.hifz-voice .voice-wrong { text-decoration: underline solid; text-underline-offset: 0.2em; }
+.hifz-voice .voice-extra { color: var(--voice-error); background: var(--voice-error-bg); text-decoration: line-through; }
+.hifz-voice-score { margin: 10px 0 0; font-size: 15px; font-weight: 700; }
+.hifz-voice-next { min-height: 52px; }
+.hifz-mark[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -4px; }
+.hifz-voice-summary { margin-bottom: 12px; }
+.hifz-voice-summary ol { margin: 0; padding-inline-start: 1.45em; }
+.hifz-voice-summary li + li { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
+.hifz-voice-summary p { margin: 0; overflow-wrap: anywhere; }
+.hifz-voice-summary-ref { color: var(--voice-error); font-size: 13px; font-weight: 700; }
+
+/* The existing full kids header is wider than a 320px viewport; tuck its
+   chips closer together only while the voice session is on screen. */
+@media (max-width: 359px) {
+  body[data-mode="kids"] .app:has(#panel-quran.is-active #hifz-session-view:not([hidden]) #hifz-voice:not([hidden])) .topbar {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  body[data-mode="kids"] .app:has(#panel-quran.is-active #hifz-session-view:not([hidden]) #hifz-voice:not([hidden])) .topbar-side {
+    gap: 4px;
+  }
+  body[data-mode="kids"] .app:has(#panel-quran.is-active #hifz-session-view:not([hidden]) #hifz-voice:not([hidden])) :is(.hijri-chip, .stars-chip, .mode-tag) {
+    padding-inline: 5px;
+  }
+}
