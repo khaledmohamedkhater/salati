@@ -303,6 +303,22 @@
           </button>
         </div>
 
+        <!-- القارئ: يفتح قائمة الأصوات المسجّلة، وفيها بحث بالاسم -->
+        <button class="reciter-bar" id="reciter-open" type="button" aria-haspopup="dialog">
+          <svg class="reciter-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 14.4v-2.2a8 8 0 0 1 16 0v2.2" fill="none" stroke="currentColor"
+                  stroke-width="1.7" stroke-linecap="round"/>
+            <rect x="3" y="13.2" width="4" height="6.4" rx="2" fill="currentColor"/>
+            <rect x="17" y="13.2" width="4" height="6.4" rx="2" fill="currentColor"/>
+          </svg>
+          <span class="reciter-bar-label">القارئ</span>
+          <span class="reciter-bar-name" id="reciter-current">—</span>
+          <svg class="reciter-chev" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
         <p class="reader-status" id="reader-status" hidden></p>
         <button class="btn btn-ghost btn-small" id="reader-retry" type="button" hidden>إعادة المحاولة</button>
 
@@ -736,6 +752,39 @@
     </div>
     <p class="sheet-hint">المواضع التي حفظتها بضغطة على أيقونة العلامة عند أي آية.</p>
     <div id="marks-list"></div>
+  </div>
+</div>
+
+<!-- ============ اختيار القارئ: قائمة قابلة للبحث ============ -->
+<div class="sheet" id="reciter-sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="reciter-title">
+    <div class="sheet-head">
+      <div>
+        <h2 id="reciter-title">اختر القارئ</h2>
+        <p class="sheet-sub">التلاوة آية بآية من مكتبة alquran.cloud</p>
+      </div>
+      <button class="icon-btn" data-close type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="reciter-search">
+      <svg class="reciter-search-ico" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M15.7 15.7L20 20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+      <input id="reciter-search" type="search" inputmode="search" enterkeyhint="search"
+             placeholder="اكتب اسم القارئ…" aria-label="ابحث عن قارئ بالاسم"
+             autocomplete="off" autocorrect="off" spellcheck="false">
+      <button class="reciter-search-clear" id="reciter-search-clear" type="button" hidden aria-label="مسح البحث">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="reciter-list" id="reciter-list" role="listbox" aria-labelledby="reciter-title"></div>
+    <p class="sheet-err" id="reciter-empty" hidden>لا يوجد قارئ بهذا الاسم. جرّب جزءًا من الاسم.</p>
+    <p class="sheet-hint">إذا غيّرت القارئ أثناء التشغيل، تبدأ الآية الحالية بصوته من أولها.</p>
   </div>
 </div>
 

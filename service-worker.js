@@ -15,7 +15,8 @@
      far too big for a cache.
    ========================================================================== */
 
-var CACHE_NAME = 'noor-v1';
+/* v2 adds the reciter picker, so the old shell must be dropped. */
+var CACHE_NAME = 'noor-v2';
 
 var SHELL = [
   './',
