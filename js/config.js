@@ -187,7 +187,11 @@ App.config = {
     wird:     'salati.wird',     // today's wird progress
     stars:    'salati.stars',    // stars earned in the kids mode
     zakat:    'salati.zakat',    // the zakat calculator's last numbers
-    adhkarDone: 'salati.adhkarDone' // which adhkar sets were finished today
+    adhkarDone: 'salati.adhkarDone', // which adhkar sets were finished today
+    hifzLog:     'salati.hifz.log',      // the ayahs waiting for a review
+    hifzProgress:'salati.hifz.progress', // ayahs marked correct at least once
+    hifzSession: 'salati.hifz.session',  // a memorisation session still open
+    hifzPick:    'salati.hifz.pick'      // the surah chosen in the last session
   },
 
   /* A saved month of prayer times is re-downloaded once a day,

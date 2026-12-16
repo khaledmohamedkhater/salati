@@ -372,6 +372,7 @@
     App.qibla.init();
     App.tasbih.init();
     App.quran.init();
+    if (App.hifz) App.hifz.init();   // الحفظ والتسميع
     App.adhkar.init();
     App.names.init();
     App.fasting.init();
@@ -382,11 +383,15 @@
     App.tools.init();
 
     App.showHooks.home    = function () { App.fasting.onShow(); App.home.onShow(); };
-    App.showHooks.quran   = App.quran.onShow;
+    // الحفظ والتسميع يعيش داخل تبويب المصحف، فيُبلَّغ معه.
+    App.showHooks.quran   = function (again) {
+      App.quran.onShow(again);
+      if (App.hifz) App.hifz.onShow(again);
+    };
     App.showHooks.adhkar  = App.adhkar.onShow;
     App.showHooks.library = App.library.onShow;
     App.showHooks.tools   = App.tools.onShow;
-    App.hideHooks.quran   = App.quran.onHide;
+    App.hideHooks.quran   = function () { App.quran.onHide(); if (App.hifz) App.hifz.onHide(); };
     App.hideHooks.tools   = App.tools.onHide;
 
     setupTabs();

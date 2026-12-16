@@ -489,6 +489,8 @@
     }
     if (el.list) el.list.innerHTML = html;
     paintBookmark();
+    // الحفظ والتسميع يرسم شريط تقدّمه الصغير داخل كل سورة عمل عليها المستخدم.
+    if (App.hifz && App.hifz.paintList) App.hifz.paintList(el.list);
   }
 
   /* The "continue reading" card, drawn from the saved bookmark. */
