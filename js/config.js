@@ -65,6 +65,17 @@ App.config = {
   /* The voice the reader starts with. */
   RECITER_DEFAULT: 'ar.alafasy',
 
+  /* The tajweed text: the same Uthmani script, with the rules of tajweed
+     marked inside it. It comes from quran.com, which needs no key either.
+     One surah is asked for once (see js/tajweed.js), and only when the reader
+     toggle is on. */
+  TAJWEED_API: 'https://api.quran.com/api/v4/quran/verses/uthmani_tajweed',
+
+  /* How many tagged surahs are kept before the oldest is dropped. The tagged
+     text is longer than the plain text, so this is a smaller number than
+     QURAN_KEEP. */
+  TJ_KEEP: 12,
+
   /* The tafsirs offered when you tap an ayah. The first one is already
      inside the surah we download (ar.muyassar is one of the editions above),
      so it opens instantly. The others are downloaded once per surah, the
@@ -177,6 +188,7 @@ App.config = {
     cal:      'salati.cal.',     // + coordinates + method + month
     methods:  'salati.methods',
     quran:    'salati.quran.',   // + surah number (one downloaded surah)
+    tajweed:  'salati.tajweed.', // + surah number (its text with tajweed marks)
     tafsir:   'salati.tafsir.',  // + surah number + tafsir name
     marks:    'salati.marks',    // the places saved by hand
     reader:   'salati.reader',   // font size and night mode
