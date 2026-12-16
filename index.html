@@ -19,7 +19,7 @@
 
 <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body data-mode="general">
 
 <!-- The whole app lives inside this column. On a phone it fills the screen,
      on a desktop it stays centered at a comfortable reading width.
@@ -66,6 +66,15 @@
     </svg>
     <span class="notice-text" id="notice-text"></span>
     <button class="notice-btn" id="notice-btn" type="button">اختر مدينة</button>
+  </div>
+
+  <div class="notice" id="network-notice" role="status" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M12 7.5v6M12 16.4v.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <span class="notice-text" id="network-notice-text"></span>
+    <button class="notice-btn" id="network-notice-btn" type="button">إعادة المحاولة</button>
   </div>
 
   <main class="content">
@@ -228,8 +237,9 @@
               <span class="teacher-title" id="teacher-title">—</span>
               <button class="btn btn-ghost btn-small" id="teacher-close" type="button">إغلاق</button>
             </div>
+            <p class="basmala" id="teacher-basmala" hidden>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
             <div id="teacher-body"></div>
-            <button class="btn btn-primary btn-small" id="teacher-finish" type="button">أتممت السورة ★</button>
+            <button class="btn btn-primary btn-small" id="teacher-finish" type="button" disabled>أتممت السورة ★</button>
           </div>
         </div>
 
@@ -324,6 +334,8 @@
 
         <p class="basmala" id="reader-basmala" hidden>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
         <div id="reader-body"></div>
+        <div id="reader-tail" aria-hidden="true" hidden></div>
+        <button class="btn btn-ghost btn-small" id="reader-more" type="button" hidden>عرض المزيد من الآيات</button>
 
         <!-- في وضع طالب العلم: مقارنة التفاسير للآية المفتوحة -->
         <button class="btn btn-ghost btn-small" id="reader-compare" type="button" hidden>قارن تفاسير هذه السورة</button>
@@ -448,9 +460,9 @@
       <div class="card lock-card" id="tools-lock" hidden>
         <p class="card-title">قفل الأهل</p>
         <p class="tiny">هذه الشاشة للإعدادات. أجب على السؤال لتفتحها.</p>
-        <p class="lock-q" id="lock-question">—</p>
-        <input class="lock-input" id="lock-answer" type="number" inputmode="numeric" dir="ltr" autocomplete="off" aria-label="الجواب">
-        <p class="lock-err" id="lock-error" hidden></p>
+        <p class="lock-q" id="lock-question" dir="ltr">—</p>
+        <input class="lock-input" id="lock-answer" type="text" inputmode="numeric" dir="ltr" autocomplete="off" aria-label="الجواب">
+        <p class="lock-err" id="lock-error" role="status" hidden></p>
         <button class="btn btn-primary" id="lock-submit" type="button">فتح</button>
       </div>
 
@@ -509,31 +521,31 @@
           <div class="zakat-fields">
             <label class="field">
               <span>النقود والأرصدة (ج.م أو أي عملة)</span>
-              <input id="z-cash" type="number" inputmode="decimal" min="0" step="any" placeholder="0" dir="ltr">
+              <input id="z-cash" type="text" inputmode="decimal" aria-describedby="z-error" placeholder="0" dir="ltr">
             </label>
             <label class="field">
               <span>وزن الذهب (جرام)</span>
-              <input id="z-gold" type="number" inputmode="decimal" min="0" step="any" placeholder="0" dir="ltr">
+              <input id="z-gold" type="text" inputmode="decimal" aria-describedby="z-error" placeholder="0" dir="ltr">
             </label>
             <label class="field">
               <span>وزن الفضة (جرام)</span>
-              <input id="z-silver" type="number" inputmode="decimal" min="0" step="any" placeholder="0" dir="ltr">
+              <input id="z-silver" type="text" inputmode="decimal" aria-describedby="z-error" placeholder="0" dir="ltr">
             </label>
             <label class="field">
               <span>سعر جرام الذهب اليوم</span>
-              <input id="z-gold-price" type="number" inputmode="decimal" min="0" step="any" placeholder="اكتبه أنت" dir="ltr">
+              <input id="z-gold-price" type="text" inputmode="decimal" aria-describedby="z-error" placeholder="اكتبه أنت" dir="ltr">
             </label>
             <label class="field">
               <span>سعر جرام الفضة اليوم</span>
-              <input id="z-silver-price" type="number" inputmode="decimal" min="0" step="any" placeholder="اكتبه أنت" dir="ltr">
+              <input id="z-silver-price" type="text" inputmode="decimal" aria-describedby="z-error" placeholder="اكتبه أنت" dir="ltr">
             </label>
             <label class="field">
               <span>نصاب الذهب (جرام) — قابل للتعديل</span>
-              <input id="z-gold-nisab" type="number" inputmode="decimal" min="0" step="any" value="85" dir="ltr">
+              <input id="z-gold-nisab" type="text" inputmode="decimal" aria-describedby="z-error" value="85" dir="ltr">
             </label>
             <label class="field">
               <span>نصاب الفضة (جرام) — قابل للتعديل</span>
-              <input id="z-silver-nisab" type="number" inputmode="decimal" min="0" step="any" value="595" dir="ltr">
+              <input id="z-silver-nisab" type="text" inputmode="decimal" aria-describedby="z-error" value="595" dir="ltr">
             </label>
           </div>
 
@@ -542,10 +554,11 @@
             <span>اعتمد نصاب الفضة (الأقل، وهو الأحظ للفقراء)</span>
           </label>
 
+          <p class="tiny zakat-error" id="z-error" role="status" hidden></p>
           <div class="zakat-result" id="z-result">
-            <div class="zakat-line"><span>إجمالي المال الزكوي</span><strong id="z-total">—</strong></div>
-            <div class="zakat-line"><span>النصاب المعتمد</span><strong id="z-nisab">—</strong></div>
-            <div class="zakat-line zakat-due"><span>الزكاة (٢٫٥٪)</span><strong id="z-due">—</strong></div>
+            <div class="zakat-line"><span>إجمالي المال الزكوي</span><strong id="z-total" dir="ltr">—</strong></div>
+            <div class="zakat-line"><span id="z-basis">النصاب المعتمد</span><strong id="z-nisab" dir="auto">—</strong></div>
+            <div class="zakat-line zakat-due"><span>الزكاة (٢٫٥٪)</span><strong id="z-due" dir="auto">—</strong></div>
           </div>
           <p class="tiny" id="z-note"></p>
         </div>
@@ -726,6 +739,7 @@
       </button>
     </div>
 
+    <p id="tafsir-scroll-hint" class="tafsir-scroll-hint" hidden>مرّر لأسفل لقراءة المزيد ↓</p>
     <div class="seg" id="tafsir-seg"></div>
 
     <p class="tafsir-ayah" id="tafsir-ayah"></p>
@@ -807,17 +821,35 @@
 
 <!-- ============ اختيار الوضع: أول مرة، أو من زر في الرئيسية ============ -->
 <div class="sheet" id="mode-sheet" hidden>
-  <div class="sheet-backdrop" data-close id="mode-backdrop"></div>
+  <div class="sheet-backdrop" id="mode-backdrop"></div>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="mode-sheet-title">
     <div class="sheet-head">
       <h2 id="mode-sheet-title">اختر وضع الاستخدام</h2>
-      <button class="icon-btn" data-close type="button" aria-label="إغلاق" id="mode-sheet-close">
+      <button class="icon-btn" type="button" aria-label="إغلاق" id="mode-sheet-close">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
       </button>
     </div>
     <p class="sheet-hint">يمكنك تغيير الوضع في أي وقت من الرئيسية أو من الأدوات.</p>
     <div class="mode-pick" id="mode-pick"></div>
   </div>
+</div>
+
+<!-- The same mode-exit check protects every mode picker. -->
+<div class="sheet" id="mode-lock" hidden>
+  <div class="sheet-backdrop" id="mode-lock-backdrop"></div>
+  <form class="sheet-card" id="mode-lock-form" role="dialog" aria-modal="true" aria-labelledby="mode-lock-title">
+    <div class="sheet-head">
+      <h2 id="mode-lock-title">قفل الأهل</h2>
+      <button class="icon-btn" id="mode-lock-close" type="button" aria-label="إلغاء">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="sheet-hint">أجب عن السؤال للخروج من ركن الأطفال.</p>
+    <p class="lock-q" id="mode-lock-question" dir="ltr"></p>
+    <input class="lock-input" id="mode-lock-answer" type="text" inputmode="numeric" dir="ltr" autocomplete="off" aria-label="الجواب" aria-describedby="mode-lock-question mode-lock-error">
+    <p class="lock-err" id="mode-lock-error" role="status" hidden>الجواب غير صحيح. حاول مرة أخرى.</p>
+    <button class="btn btn-primary" type="submit">فتح</button>
+  </form>
 </div>
 
 <!-- نجمة صغيرة تظهر عند كسب نجمة في ركن الأطفال -->
